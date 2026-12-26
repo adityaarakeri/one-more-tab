@@ -1,0 +1,21 @@
+---
+import { coverOf, verb, type Game } from '../data/site';
+interface Props { game: Game }
+const { game } = Astro.props;
+---
+<li class:list={['card', { wide: game.wide }]} data-id={game.id} data-kind={game.kind} data-added={game.added}>
+  <a class="card-link" href={game.url} target="_blank" rel="noopener">
+    <span class="box">
+      <img src={coverOf(game)} alt="" width="960" height="640" loading="lazy" decoding="async" />
+      {game.waitlist && <span class="sticker muted">Waitlist</span>}
+      <span class="sticker new" hidden>New</span>
+      <span class="play" aria-hidden="true">{verb(game)}</span>
+    </span>
+    <span class="title">{game.title}<span class="sr"> (opens in a new tab)</span></span>
+  </a>
+  <p class="blurb">{game.blurb}</p>
+  <div class="meta">
+    <span>{game.controls}</span>
+    <button class="save" type="button" aria-pressed="false" aria-label={`Save ${game.title}`}>Save</button>
+  </div>
+</li>
