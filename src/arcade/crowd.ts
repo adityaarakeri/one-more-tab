@@ -1,7 +1,7 @@
 // The other people in the room. One per visit in the last 24 hours, standing at the games that got opened.
 import type { Look } from './sprites';
 
-export interface Totals { visits: number; opens: Record<string, number> }
+export interface Totals { visits: number; robots?: number; opens: Record<string, number> }
 export interface Point { x: number; y: number }
 /** What the crowd needs to know about the floor. rows are the fronts of the machines, aisles the gaps between them. */
 export interface Room { rows: number[]; aisles: number[]; left: number; right: number; door: Point; spot(id: string, n: number): Point }

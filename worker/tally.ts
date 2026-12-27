@@ -1,6 +1,6 @@
 // Anonymous hourly counts. A row is an hour, what happened, and how many times. Nothing about who.
 export type Exec = (sql: string, ...args: (string | number)[]) => Record<string, unknown>[];
-export interface Totals { visits: number; opens: Record<string, number> }
+export interface Totals { visits: number; robots: number; opens: Record<string, number> }
 
 const hourOf = (now: number) => Math.floor(now / 36e5);
 
@@ -14,9 +14,9 @@ export class Tally {
     this.exec('INSERT INTO counts VALUES (?, ?, 1) ON CONFLICT (hour, kind) DO UPDATE SET n = n + 1', hourOf(now), kind);
   }
   totals(now: number): Totals {
-    const out: Totals = { visits: 0, opens: {} };
+    const out: Totals = { visits: 0, robots: 0, opens: {} };
     for (const r of this.exec('SELECT kind, SUM(n) AS n FROM counts WHERE hour > ? GROUP BY kind', hourOf(now) - 24)) {
-      if (r.kind === 'visit') out.visits = Number(r.n); else out.opens[String(r.kind)] = Number(r.n);
+      if (r.kind === 'visit') out.visits = Number(r.n); else if (r.kind === 'robot') out.robots = Number(r.n); else out.opens[String(r.kind)] = Number(r.n);
     }
     return out;
   }

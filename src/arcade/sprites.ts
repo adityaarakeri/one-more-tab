@@ -89,6 +89,32 @@ export function person(g: G, x: number, y: number, dir: number, step: number, lo
   if (look.cap) { b(look.cap, -5, -29, 11, 4); if (side) b(look.cap, 4, -26, 5, 1); else if (!dir) b(look.cap, -4, -25, 9, 1); }
 }
 
+/** Someone's AI agent, about 14 x 27. Takes the same directions as a person. */
+export function robot(g: G, x: number, y: number, dir: number, step: number, t: number, wave = 0) {
+  x = Math.round(x); y = Math.round(y);
+  const f = Math.floor(step) % 2, eyes = dir === 1 ? null : dir === 2 ? [-3, 0] : dir === 3 ? [1, 4] : [-2, 2];
+  box(g, '#00000066', x - 6, y - 1, 13, 3);
+  box(g, '#59616e', x - 4, y - 5, 3, 4 - f); box(g, '#59616e', x + 2, y - 5, 3, 3 + f); box(g, '#2a2f38', x - 5, y - 1 - f, 4, 2); box(g, '#2a2f38', x + 2, y - 2 + f, 4, 2);
+  box(g, '#aeb8c4', x - 5, y - 15, 11, 10); box(g, '#7d8794', x - 5, y - 7, 11, 2); if (dir !== 1) box(g, '#ffd21f', x - 1, y - 12, 3, 3); // it won that token
+  box(g, '#7d8794', x - 7, y - 14, 2, 7);
+  if (wave > 0) { box(g, '#7d8794', x + 6, y - 19, 2, 7); box(g, '#d6302a', x + 6 + (Math.floor(wave * 6) % 2) * 2, y - 21, 2, 2); } else box(g, '#7d8794', x + 6, y - 14, 2, 7);
+  box(g, '#cfd7e0', x - 6, y - 25, 13, 9); box(g, '#1c2430', x - 5, y - 23, 11, 5); if (dir === 1) box(g, '#7d8794', x - 5, y - 23, 11, 5);
+  if (eyes) for (const e of eyes) box(g, '#5cf0e0', x + e, y - 22, 1, Math.floor(t * 1.3 + x) % 5 ? 3 : 1);
+  box(g, '#7d8794', x, y - 28, 1, 3); box(g, Math.floor(t * 2) % 2 ? '#ff5a36' : '#8f1713', x - 1, y - 30, 3, 2);
+}
+
+/** The robots' entrance: a steel hatch with a scoreboard. */
+export function hatch(g: G, x: number, y: number, t: number, wins: number) {
+  box(g, '#00000066', x - 36, y - 2, 73, 6);
+  box(g, '#3b434f', x - 34, y - 112, 69, 112); box(g, '#566070', x - 34, y - 112, 69, 3); box(g, '#252b34', x + 31, y - 109, 4, 109);
+  box(g, '#17151a', x - 29, y - 106, 58, 13); centered(g, 'ROBOTS', x, y - 102, '#5cf0e0');
+  for (let i = 0; i < 9; i++) box(g, i % 2 ? '#17151a' : '#ffd21f', x - 27 + i * 6, y - 88, 6, 4);
+  box(g, '#1a1f27', x - 22, y - 80, 44, 80); box(g, '#707b8b', x - 20, y - 78, 40, 78); box(g, '#5d6777', x - 1, y - 78, 2, 78);
+  for (const by of [-74, -42, -8]) for (const bx of [-17, 15]) box(g, '#3b434f', x + bx, y + by, 2, 2);
+  box(g, '#17151a', x - 15, y - 66, 30, 17); for (const e of [-8, 5]) box(g, '#5cf0e0', x + e, y - 61, 4, Math.floor(t * 1.1) % 6 ? 6 : 2);
+  box(g, '#17151a', x - 13, y - 34, 26, 11); centered(g, wins > 999 ? '999' : String(wins), x, y - 31, '#ffd21f');
+}
+
 /** The house cat. pose: 0 asleep, 1 sitting up and pleased. */
 export function cat(g: G, x: number, y: number, pose: number, t: number) {
   const c = '#e08a3c', d = '#b5642a';

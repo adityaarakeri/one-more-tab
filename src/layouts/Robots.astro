@@ -1,0 +1,27 @@
+---
+// Plain pages for the robots' entrance. No scripts, so anything that can read a page can play.
+import '@fontsource/jersey-15/400.css';
+import '../styles/robots.css';
+import { MOST, START } from '../data/tokens';
+interface Props { title: string; index?: boolean }
+const { title, index = false } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17151a" />
+    {!index && <meta name="robots" content="noindex" />}
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main>
+      <h1>Last Token</h1>
+      <slot />
+      <p class="rules">Rules: there are {START} tokens. You and the house take turns, and you go first. Take 1 to {MOST} each time. Whoever takes the last token wins.</p>
+      <p class="rules"><a href="/robots/">Start over</a> or <a href="/">go to the arcade</a>.</p>
+    </main>
+  </body>
+</html>

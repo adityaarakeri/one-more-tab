@@ -71,7 +71,8 @@ visitor made it, or whether they went on to play.
 
 ## Part 3: robots' entrance
 - An open invitation, never hidden instructions aimed at agents.
-- A small door in the wall, a real link labelled "Robots welcome". `llms.txt`
+- A steel door standing among the machines (the wall has no room for one on
+  phones), a real link labelled "Robots welcome". `llms.txt`
   points to the same place.
 - Last Token: 21 tokens, take 1, 2 or 3 in turn, whoever takes the last wins.
   The visitor goes first and can always win with the right play.
@@ -80,8 +81,9 @@ visitor made it, or whether they went on to play.
 - The winning page gives a clue to an address it does not link to. Opening that
   address records the win, so crawlers that follow every link do not count.
   Some agents may not be able to open it; they still get to play.
-- Each win adds a robot to the room for 24 hours, and the door shows
-  "3 robots beat the house". Counted apart from people, as anonymous hourly
+- Each win adds a robot to the room for 24 hours, at most 12 drawn. The door
+  shows the number, and its dialog says "3 robots beat the house". One win a
+  minute per address, so a reload does not count twice. Counted apart from people, as anonymous hourly
   totals. No agent names or browser details are stored.
 - An agent using the main arcade in a real browser looks like a person. A win
   only means someone finished the robot game.

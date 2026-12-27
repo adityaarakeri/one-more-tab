@@ -10,12 +10,12 @@ function fresh() {
   return { db, tally };
 }
 
-test('an empty room', () => assert.deepEqual(fresh().tally.totals(start), { visits: 0, opens: {} }));
+test('an empty room', () => assert.deepEqual(fresh().tally.totals(start), { visits: 0, robots: 0, opens: {} }));
 
 test('adds up visits and opens across hours', () => {
   const { tally } = fresh();
-  tally.add('visit', start); tally.add('visit', start); tally.add('visit', start + 3 * HOUR); tally.add('tidebreak', start + HOUR);
-  assert.deepEqual(tally.totals(start + 3 * HOUR), { visits: 3, opens: { tidebreak: 1 } });
+  tally.add('visit', start); tally.add('visit', start); tally.add('visit', start + 3 * HOUR); tally.add('tidebreak', start + HOUR); tally.add('robot', start);
+  assert.deepEqual(tally.totals(start + 3 * HOUR), { visits: 3, robots: 1, opens: { tidebreak: 1 } });
 });
 
 test('forgets an hour once it is a day old, and deletes it', () => {

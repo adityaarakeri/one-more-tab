@@ -8,6 +8,7 @@ const playable = games.filter((g) => !g.waitlist).length;
 const slots: string[] = games.map((g) => g.id);
 slots.splice(4, 0, 'claw');
 slots.splice(12, 0, 'jukebox');
+slots.splice(17, 0, 'robots');
 slots.push('crate');
 const byId = new Map(games.map((g) => [g.id, g]));
 const props: Record<string, string> = { claw: 'Lucky Claw: pick a random game', jukebox: 'Jukebox: turn the music on or off', crate: 'Next game goes here: made a game? Get it listed' };
@@ -26,6 +27,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
     <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{title}</title>
     <meta name="description" content={site.description} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Summary for AI agents" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {Astro.site && <link rel="canonical" href={Astro.site.href} />}
     <meta property="og:type" content="website" />
@@ -55,6 +57,8 @@ const title = `${site.name}: a pixel arcade of browser games`;
                 <a data-slot={id} href={g.url} target="_blank" rel="noopener">
                   <b>{g.title}</b> <span>{kinds[g.kind]}. {g.blurb} {g.waitlist ? 'Waitlist only.' : ''} Opens in a new tab.</span>
                 </a>
+              ) : id === 'robots' ? (
+                <a data-slot={id} href="/robots/" target="_blank" rel="noopener"><b>Robots welcome</b> <span>Last Token, a small game for AI agents. Opens in a new tab.</span></a>
               ) : <button data-slot={id} type="button">{props[id]}</button>}
             </li>
           );

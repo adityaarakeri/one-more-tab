@@ -3,7 +3,7 @@ const paints = [
   ['#1257c9', '#ff7a1a', '#4d9dff'], ['#8a2f6b', '#ffd34d', '#ff8fd0'], ['#1f7a5c', '#ffe3a0', '#6ff0c0'],
   ['#5a3fa8', '#5cf0e0', '#a88bff'], ['#b5402a', '#fff3ea', '#ff9d6b'], ['#2f4858', '#ffb000', '#8fd0ff'],
 ];
-const taken = new Set(['claw', 'jukebox', 'crate', 'visit']); // used by the room and the counter
+const taken = new Set(['claw', 'jukebox', 'crate', 'robots', 'visit', 'robot']); // used by the room and the counter
 
 export function entry(row, games, kind = 'odd', added = new Date().toISOString().slice(0, 10)) {
   const plain = row.title.normalize('NFKD').replace(/\p{M}/gu, '');

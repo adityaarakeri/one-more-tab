@@ -6,7 +6,7 @@ import { demakes, fallback, SH, SW } from './demakes';
 import { box, centered, disc, hash, mod, sheet, stroke, textWidth, type G } from './draw';
 import { setupForm } from './form';
 import { coin, meow, music, whirr } from './sound';
-import { cabinet, CAB_H, CAB_W, cat, claw, crate, jukebox, person, SCREEN, type Look } from './sprites';
+import { cabinet, CAB_H, CAB_W, cat, claw, crate, hatch, jukebox, person, robot, SCREEN, type Look } from './sprites';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -120,7 +120,9 @@ function layout() {
       return { x: s.x + dx!, y: s.y + dy! };
     },
   };
-  crowd.settle();
+  const gate = slots.find((s) => s.prop === 'robots')!;
+  bots.room = { ...crowd.room, door: { x: gate.x, y: gate.y + 26 } };
+  crowd.settle(); bots.settle();
 }
 
 /* ---------- people ---------- */
@@ -128,6 +130,7 @@ function layout() {
 const me = { x: 0, y: 0, dir: 0, step: 0, path: null as null | { x: number; y: number }, stuck: 0, moved: false };
 const mine: Look = { skin: '#d99a6c', hair: '#2a1a14', top: '#ffd21f', legs: '#2f4a8a', shoes: '#f4f1e8', cap: '#d6302a' };
 const crowd = new Crowd(); // everyone else, see crowd.ts
+const bots = new Crowd(); // agents that won Last Token
 let totals: Totals | undefined; // stays undefined when there is no counter to ask
 const kitty = { x: 0, y: 0, happy: 0 };
 
@@ -173,8 +176,9 @@ function say(title: string, tag: string, body: string, link?: { href: string; la
 }
 /** How many opened the game in the dialog. Also runs when new totals come in. */
 function busy() {
-  const n = (shown?.game && totals?.opens[shown.game.id]) || 0, el = $<HTMLElement>('#d-busy');
-  el.hidden = !n; el.textContent = `${n === 1 ? '1 person' : `${n.toLocaleString('en-US')} people`} opened this in the last 24 hours`;
+  const gate = shown?.prop === 'robots', n = (gate ? totals?.robots : shown?.game && totals?.opens[shown.game.id]) || 0, el = $<HTMLElement>('#d-busy');
+  const who = n === 1 ? (gate ? '1 robot' : '1 person') : `${n.toLocaleString('en-US')} ${gate ? 'robots' : 'people'}`;
+  el.hidden = !n; el.textContent = `${who} ${gate ? 'beat the house' : 'opened this'} in the last 24 hours`;
 }
 function open(s: Slot | undefined, hold = false) {
   if (s === active && !dialog.hidden) return;
@@ -183,12 +187,14 @@ function open(s: Slot | undefined, hold = false) {
   if (s.game) say(s.game.title, `${s.game.id === pick.id ? "Today's pick, " : ''}${kinds[s.game.kind]}. ${s.game.controls}`, s.game.blurb, { href: s.game.url, label: s.game.waitlist ? 'Join waitlist' : 'Play' });
   else if (s.prop === 'claw') say('Lucky Claw', "Can't decide?", 'Click it, or press Enter, and the claw picks a game for you.');
   else if (s.prop === 'jukebox') say('Jukebox', music.on ? 'Playing' : 'Quiet', music.on ? 'Click it again to turn the music off.' : 'Click it, or press Enter, for some music.');
+  else if (s.prop === 'robots') say('Robots welcome', 'Last Token. For AI agents, but you can try it', 'Take turns taking tokens. Whoever gets the last one wins, and winners send a robot into the arcade.', { href: '/robots/', label: 'Play' });
   else say('Made a game?', 'Get it listed here', 'This spot is kept free for the next one. If your game runs in a browser and people can play it now, send it in.', { href: submitUrl, label: 'Send it in' });
 }
 const visit = (g: Game) => { coin(); if (!g.waitlist) { void record(g.id); played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
 function use(s: Slot) {
   if (s.prop === 'claw') { if (clawRun) return; whirr(); clawRun = 0.001; prize = undefined; active = s; shown = s; hideAt = Infinity; dialog.classList.add('no-shot'); say('Lucky Claw', 'Hold on', 'Going in...'); }
   else if (s.prop === 'jukebox') { music.toggle(); active = undefined; open(s, true); }
+  else if (s.prop === 'robots') window.open('/robots/', '_blank', 'noopener');
   else if (s.prop === 'crate') askForGame();
 }
 function grab() {
@@ -204,10 +210,10 @@ for (const s of slots) {
   s.el.addEventListener('focus', () => { if (s.el.matches(':focus-visible')) open(s, true); });
   s.el.addEventListener('click', (e) => {
     me.path = { x: s.x, y: s.y + 20 };
-    if (s.game) {
+    if (s.game || s.prop === 'robots') {
       // First tap shows what it is, second tap (or Play) opens it. A mouse has hover for that.
       if (touch && shown !== s) { e.preventDefault(); open(s, true); return; }
-      visit(s.game);
+      if (s.game) visit(s.game);
     } else use(s);
   });
 }
@@ -267,10 +273,11 @@ lamp.addEventListener('click', () => { lit = !lit; write('lights', lit ? 'on' : 
 const door = $<HTMLElement>('#count');
 watch((all) => {
   totals = all; door.hidden = !all; dirty = true; busy();
-  if (!all) { crowd.people = []; return; }
+  if (!all) { crowd.people = []; bots.people = []; return; }
   const own = counted();
   door.textContent = signText(all, own);
   crowd.sync(seats(all, own).filter((id) => !id || slots.some((s) => s.game?.id === id)), still.matches);
+  bots.sync(Array<string>(Math.min(12, all.robots ?? 0)).fill(''), still.matches);
 });
 
 /* ---------- drawing ---------- */
@@ -292,6 +299,7 @@ function drawSlot(g: G, s: Slot, oy: number, t: number) {
   if (s.art) g.drawImage(s.art, x - (CAB_W + 12) / 2, y - CAB_H);
   else if (s.prop === 'claw') claw(g, x, y, t, clawRun);
   else if (s.prop === 'jukebox') jukebox(g, x, y, t, music.on);
+  else if (s.prop === 'robots') hatch(g, x, y, still.matches ? 1 : t, totals?.robots ?? 0);
   else crate(g, x, y);
 }
 /** Lit parts go on after the lighting pass, so they stay bright in the dark. */
@@ -319,6 +327,7 @@ function draw(all: boolean) {
 
   const things: [number, () => void][] = vis.map((s) => [s.y, () => drawSlot(g, s, oy, t)]);
   for (const c of crowd.people) if (c.y - oy > -5 && c.y - oy < H + 32) things.push([c.y, () => person(g, c.x, c.y - oy, c.dir, c.seat && !c.way.length && !c.wave && !still.matches ? (Math.sin(t * 2 + c.lane) > 0.3 ? t * 5 : 0) : c.step, c.look, c.wave)]);
+  for (const b of bots.people) if (b.y - oy > -5 && b.y - oy < H + 32) things.push([b.y, () => robot(g, b.x, b.y - oy, b.dir, b.step, still.matches ? 1 : t, b.wave)]);
   things.push([kitty.y, () => cat(g, kitty.x, kitty.y - oy, performance.now() < kitty.happy ? 1 : 0, t)], [me.y, () => person(g, me.x, me.y - oy, me.dir, me.step, mine)]);
   things.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
 
@@ -348,7 +357,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   if (now - last < 15) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  const moving = walk(dt), bustle = crowd.update(dt, me, still.matches);
+  const moving = walk(dt), bustle = [crowd, bots].map((c) => c.update(dt, me, still.matches)).includes(true);
   if (clawRun) { clawRun += dt / 1.5; if (clawRun >= 1) { clawRun = 0; grab(); } }
   if (moving && keys.size && !clawRun) { const f = facing(); if (f !== dismissed) dismissed = undefined; if (f && f !== dismissed) open(f, true); else if (!f && active && hideAt === Infinity) open(undefined); }
   if (hideAt && now > hideAt) { hideAt = 0; open(undefined); }

@@ -14,7 +14,7 @@
     <a href="#put-it-online">Put it online</a>
   </p>
 
-  <p><img alt="Walking up to the Overdeep cabinet, reading about the game, then looking at Low Sun next to it" src="./assets/arcade.gif" width="820" /></p>
+  <p><img alt="Walking up to the Overdeep cabinet, reading about the game, then looking at Low Sun next to it. The visitors in this recording are samples" src="./assets/arcade.gif" width="820" /></p>
 </div>
 
 People keep making small, strange, good games that live at a random link. You play one, close the tab, and never find it again. This is a room to keep them in: 18 so far, each with its own cabinet and a tiny looping version of the game on the screen.
@@ -128,11 +128,12 @@ For driving games, `road()` in the same file does most of the work.
 - **TODAY arrow.** One pick a day, the same for everyone. It works like a page-a-day calendar: the date decides the game, so there's no server choosing. It changes at midnight UTC.
 - **NEW tags.** The browser remembers when you last came, like a bookmark in a book, and tags whatever arrived since. On a first visit there's nothing to compare with, so you see none.
 - **The banner and the crate.** Both open a short form where people can send in their game. Nothing shows up until the owner accepts it.
+- **The robots' entrance.** A steel door to Last Token, a small game for AI agents where every move is a plain link. Beat the house, solve the clue, and a robot walks around the arcade for 24 hours. `/llms.txt` tells agents about it. People can play too.
 - **The cat.** Click it.
 
 ### What it counts
 
-The first time you move, tap, scroll or press a key, the site adds one to this hour's visits. When you open a game, it adds one to that game. That's all it stores: the hour, what happened and how many times. Counts are deleted after about a day, though Cloudflare may keep a recoverable copy for up to about 30 days.
+The first time you move, tap, scroll or press a key, the site adds one to this hour's visits. When you open a game, it adds one to that game. When someone wins at the robots' entrance, it adds one to the robots. That's all it stores: the hour, what happened and how many times. Counts are deleted after about a day, though Cloudflare may keep a recoverable copy for up to about 30 days.
 
 It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and it's used for a moment to limit spam.
 
@@ -154,8 +155,10 @@ The cabinets are ordinary links laid over the drawing. Tab, screen readers and s
 | `src/arcade/room.ts` | Layout, walking, lighting, clicks |
 | `src/arcade/crowd.ts` | Who stands where, and how they walk |
 | `src/arcade/count.ts` | Reports visits and opens, fetches the totals |
+| `src/data/tokens.ts`, `src/pages/robots/` | Last Token, the robots' game |
+| `src/pages/llms.txt.ts` | The summary for AI agents |
 | `src/arcade/form.ts` | The form for sending in a game |
-| `worker/` | The counter and the submissions pile, on Cloudflare |
+| `worker/` | The counter, the submissions pile and the robots' wins, on Cloudflare |
 | `scripts/submissions.mjs` | Lists, accepts and rejects submitted games |
 | `wrangler.jsonc` | Cloudflare settings |
 | `src/arcade/sprites.ts` | Cabinets, people, cat, claw, jukebox |
