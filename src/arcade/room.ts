@@ -1,19 +1,26 @@
 // The room itself: layout, movement, lighting, and wiring the canvas to the real links on the page.
-import { games, kinds, site, type Game } from '../data/site';
+import { games, kinds, submitUrl, type Game } from '../data/site';
+import { mine as counted, record, watch } from './count';
+import { Crowd, seats, signText, type Totals } from './crowd';
 import { demakes, fallback, SH, SW } from './demakes';
 import { box, centered, disc, hash, mod, sheet, stroke, textWidth, type G } from './draw';
+import { setupForm } from './form';
 import { coin, meow, music, whirr } from './sound';
-import { cabinet, CAB_H, CAB_W, cat, claw, crate, jukebox, person, SCREEN, type Look } from './sprites';
+import { cabinet, CAB_H, CAB_W, cat, claw, crate, hatch, jukebox, person, robot, SCREEN, type Look } from './sprites';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage is blocked, carry on */ } };
 const list = (k: string): string[] => { try { const v: unknown = JSON.parse(read(k) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
 
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let dirty = true;
+
 /* ---------- what stands where ---------- */
 
 let WALL = 118;
-const PITCH = 178, FOOT = 134;
+let FOOT = 170; // wall to the front of the first row, measured in layout() so the banner fits
+const PITCH = 178;
 type Slot = { el: HTMLElement; x: number; y: number; game?: Game; prop?: string; art?: HTMLCanvasElement; screen?: HTMLCanvasElement; sg?: G; lamp?: HTMLCanvasElement };
 
 const slots: Slot[] = [...document.querySelectorAll<HTMLElement>('#floor [data-slot]')].map((el) => {
@@ -39,7 +46,8 @@ const [carpet, cg] = sheet(192, 192);
 box(cg, '#232a4a', 0, 0, 192, 192);
 {
   // That carpet. You know the one.
-  const inks = ['#ff5a8a', '#2fd6c4', '#ffc02e', '#8f7bff', '#ff7a2e'];
+  // Worn down on purpose, so the screens are the brightest thing in the room.
+  const inks = ['#723b61', '#276876', '#726040', '#4a478b', '#724740'];
   const put = (c: string, x: number, y: number) => box(cg, c, mod(Math.round(x), 192), mod(Math.round(y), 192), 1, 1);
   for (let i = 0; i < 900; i++) put(hash(i) > 0.5 ? '#38426e' : '#1a2039', hash(i + 5) * 192, hash(i + 3000) * 192);
   for (let i = 0; i < 49; i++) {
@@ -80,6 +88,13 @@ function layout() {
   const strip = W > 420 ? 44 : 0; // room for the side sign
   cols = Math.max(2, Math.min(7, Math.floor((W - strip - 8) / 90)));
   const pitch = Math.min(112, Math.floor((W - strip) / cols)), left = Math.floor((W - strip - pitch * cols) / 2);
+  document.documentElement.style.setProperty('--s', String(S));
+  document.documentElement.style.setProperty('--wall', `${WALL * S}px`);
+  // The banner hangs below the wall, or below the note when that runs long. The machines start under it.
+  const note = $<HTMLElement>('.hello'), banner = $<HTMLElement>('.banner');
+  const hang = Math.max(WALL + 5, Math.ceil((note.offsetTop + note.offsetHeight) / S) + 6);
+  banner.style.top = `${hang * S}px`;
+  FOOT = hang + Math.ceil(banner.offsetHeight / S) - WALL + 150; // 150 clears a cabinet and its TODAY arrow
   slots.forEach((s, i) => {
     s.x = left + Math.floor(pitch * ((i % cols) + 0.5));
     s.y = WALL + FOOT + Math.floor(i / cols) * PITCH;
@@ -87,8 +102,6 @@ function layout() {
   });
   worldH = Math.max(H, WALL + FOOT + (Math.ceil(slots.length / cols) - 1) * PITCH + 120);
   $<HTMLElement>('#floor').style.height = `${worldH * S}px`;
-  document.documentElement.style.setProperty('--s', String(S));
-  document.documentElement.style.setProperty('--wall', `${WALL * S}px`);
   canvas.width = W; canvas.height = H;
   Object.assign(canvas.style, { width: `${W * S}px`, height: `${H * S}px` });
   view = sheet(W, H); light = sheet(W, H);
@@ -96,21 +109,29 @@ function layout() {
   me.x = Math.min(Math.max(me.x || slots[0]!.x + pitch / 2, 10), W - 10);
   me.y = Math.min(Math.max(me.y || WALL + FOOT + 28, WALL + 8), worldH - 6);
   Object.assign(kitty, { x: slots[Math.min(cols - 1, slots.length - 1)]!.x - pitch / 2 - 2, y: WALL + FOOT + 26 });
-  crowd.length = 0;
-  slots.forEach((s, i) => { if (s.game && s.game.cabinet.rig !== 'wheel' && hash(i + 4) > 0.45 && s.game.id !== pick.id && !s.game.waitlist) crowd.push({ x: s.x + (s.game.cabinet.rig === 'gun' ? -20 : 0), y: s.y + 13, look: looks[crowd.length % looks.length]!, i }); });
+  crowd.room = {
+    rows: Array.from({ length: Math.ceil(slots.length / cols) }, (_, i) => WALL + FOOT + i * PITCH),
+    aisles: Array.from({ length: cols - 1 }, (_, i) => left + pitch * (i + 1)),
+    left: 12, right: W - strip - 12, door: { x: Math.round((W - strip) / 2), y: WALL + 12 },
+    spot: (id, n) => {
+      const s = slots.find((o) => o.game?.id === id)!, rig = s.game!.cabinet.rig;
+      // Wheels come with a seat, so people stand beside or behind it
+      const [dx, dy] = (rig === 'wheel' ? [[-26, 15], [26, 15], [0, 27]] : rig === 'gun' ? [[-20, 13], [20, 13], [0, 18]] : [[0, 13], [-24, 16], [24, 16]])[n]!;
+      return { x: s.x + dx!, y: s.y + dy! };
+    },
+  };
+  const gate = slots.find((s) => s.prop === 'robots')!;
+  bots.room = { ...crowd.room, door: { x: gate.x, y: gate.y + 26 } };
+  crowd.settle(); bots.settle();
 }
 
 /* ---------- people ---------- */
 
 const me = { x: 0, y: 0, dir: 0, step: 0, path: null as null | { x: number; y: number }, stuck: 0, moved: false };
 const mine: Look = { skin: '#d99a6c', hair: '#2a1a14', top: '#ffd21f', legs: '#2f4a8a', shoes: '#f4f1e8', cap: '#d6302a' };
-const looks: Look[] = [
-  { skin: '#8d5a3c', hair: '#17110f', top: '#2fb5a4', legs: '#26262e', shoes: '#f4f1e8' },
-  { skin: '#f0c39a', hair: '#b5481f', top: '#7b5cd6', legs: '#3a4a6b', shoes: '#d6302a' },
-  { skin: '#c98d66', hair: '#1c1a24', top: '#e8e2d4', legs: '#5a2f3c', shoes: '#17151a' },
-  { skin: '#5f3a26', hair: '#0f0c0c', top: '#ff7a2e', legs: '#26344f', shoes: '#f4f1e8' },
-];
-const crowd: { x: number; y: number; look: Look; i: number }[] = [];
+const crowd = new Crowd(); // everyone else, see crowd.ts
+const bots = new Crowd(); // agents that won Last Token
+let totals: Totals | undefined; // stays undefined when there is no counter to ask
 const kitty = { x: 0, y: 0, happy: 0 };
 
 const blocked = (x: number, y: number) => x < 8 || x > W - 8 || y < WALL + 8 || y > worldH - 4 || slots.some((s) => Math.abs(x - s.x) < CAB_W / 2 + 5 && y > s.y - 30 && y < s.y + (s.game && s.game.cabinet.rig === 'gun' ? 6 : 13));
@@ -144,6 +165,7 @@ const facing = () => slots.find((s) => Math.abs(me.x - s.x) < CAB_W / 2 + 2 && m
 
 const dialog = $<HTMLElement>('#dialog'), shot = $<HTMLCanvasElement>('#shot'), go = $<HTMLAnchorElement>('#go');
 const shotG = shot.getContext('2d')!;
+let quiet = read('info') === 'off';
 let active: Slot | undefined, shown: Slot | undefined, hideAt = 0, clawRun = 0, prize: Slot | undefined;
 const played = new Set(list('played').filter((id) => games.some((g) => g.id === id)));
 const tally = () => { $('#tally').textContent = `${played.size}/${playable.length}`; };
@@ -151,26 +173,37 @@ const tally = () => { $('#tally').textContent = `${played.size}/${playable.lengt
 function say(title: string, tag: string, body: string, link?: { href: string; label: string }) {
   $('#d-title').textContent = title; $('#d-tag').textContent = tag; $('#d-body').textContent = body;
   go.hidden = !link; if (link) { go.href = link.href; go.textContent = link.label; }
-  dialog.hidden = false;
+  dialog.hidden = false; busy();
 }
-function open(s: Slot | undefined, hold = false) {
+/** How many opened the game in the dialog. Also runs when new totals come in. */
+function busy() {
+  const gate = shown?.prop === 'robots', n = (gate ? totals?.robots : shown?.game && totals?.opens[shown.game.id]) || 0, el = $<HTMLElement>('#d-busy');
+  const who = n === 1 ? (gate ? '1 robot' : '1 person') : `${n.toLocaleString('en-US')} ${gate ? 'robots' : 'people'}`;
+  el.hidden = !n; el.textContent = `${who} ${gate ? 'beat the house' : 'opened this'} in the last 24 hours`;
+}
+/** asked: the visitor wants this one, so it shows even with the info box turned off. */
+function open(s: Slot | undefined, hold = false, asked = false) {
   if (s === active && !dialog.hidden) return;
   active = s; if (!s) { dialog.hidden = true; shown = undefined; return; }
-  hideAt = hold ? Infinity : 0; shown = s; dialog.classList.toggle('no-shot', !s.game);
+  hideAt = hold ? Infinity : 0;
+  if (quiet && !asked) { dialog.hidden = true; shown = undefined; return; } // only the corners light up
+  shown = s; dialog.classList.toggle('no-shot', !s.game);
   if (s.game) say(s.game.title, `${s.game.id === pick.id ? "Today's pick, " : ''}${kinds[s.game.kind]}. ${s.game.controls}`, s.game.blurb, { href: s.game.url, label: s.game.waitlist ? 'Join waitlist' : 'Play' });
   else if (s.prop === 'claw') say('Lucky Claw', "Can't decide?", 'Click it, or press Enter, and the claw picks a game for you.');
   else if (s.prop === 'jukebox') say('Jukebox', music.on ? 'Playing' : 'Quiet', music.on ? 'Click it again to turn the music off.' : 'Click it, or press Enter, for some music.');
-  else say('This spot is taken', 'More machines on the way', 'We keep adding new games and swapping in better ones. Bookmark this page and come back. Know a good one?', { href: `https://x.com/${site.xHandle}`, label: 'Tell me on X' });
+  else if (s.prop === 'robots') say('Robots welcome', 'Last Token. For AI agents, but you can try it', 'Take turns taking tokens. Whoever gets the last one wins, and winners send a robot into the arcade.', { href: '/robots/', label: 'Play' });
+  else say('Made a game?', 'Get it listed here', 'This spot is kept free for the next one. If your game runs in a browser and people can play it now, send it in.', { href: submitUrl, label: 'Send it in' });
 }
-const visit = (g: Game) => { coin(); if (!g.waitlist) { played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
+const visit = (g: Game) => { coin(); if (!g.waitlist) { void record(g.id); played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
 function use(s: Slot) {
   if (s.prop === 'claw') { if (clawRun) return; whirr(); clawRun = 0.001; prize = undefined; active = s; shown = s; hideAt = Infinity; dialog.classList.add('no-shot'); say('Lucky Claw', 'Hold on', 'Going in...'); }
   else if (s.prop === 'jukebox') { music.toggle(); active = undefined; open(s, true); }
-  else if (s.prop === 'crate') { active = undefined; open(s, true); }
+  else if (s.prop === 'robots') window.open('/robots/', '_blank', 'noopener');
+  else if (s.prop === 'crate') askForGame();
 }
 function grab() {
   const pool = slots.filter((s) => s.game && !s.game.waitlist && s !== prize), fresh = pool.filter((s) => !played.has(s.game!.id)), from = fresh.length ? fresh : pool;
-  prize = from[Math.floor(Math.random() * from.length)]!; coin(); active = undefined; open(prize, true); $('#d-tag').textContent = `The claw got you this one. ${$('#d-tag').textContent}`;
+  prize = from[Math.floor(Math.random() * from.length)]!; coin(); active = undefined; open(prize, true, true); $('#d-tag').textContent = `The claw got you this one. ${$('#d-tag').textContent}`;
 }
 
 for (const s of slots) {
@@ -181,18 +214,32 @@ for (const s of slots) {
   s.el.addEventListener('focus', () => { if (s.el.matches(':focus-visible')) open(s, true); });
   s.el.addEventListener('click', (e) => {
     me.path = { x: s.x, y: s.y + 20 };
-    if (s.game) {
+    if (s.game || s.prop === 'robots') {
       // First tap shows what it is, second tap (or Play) opens it. A mouse has hover for that.
-      if (touch && shown !== s) { e.preventDefault(); open(s, true); return; }
-      visit(s.game);
+      if (touch && shown !== s && !quiet) { e.preventDefault(); open(s, true); return; }
+      if (s.game) visit(s.game);
     } else use(s);
   });
 }
-go.addEventListener('click', () => { if (shown?.game) visit(shown.game); });
+const showForm = setupForm();
+const askForGame = () => { keys.clear(); showForm(); };
+// Both are real links to X. A plain click gets the form instead.
+const instead = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); askForGame(); };
+$<HTMLElement>('.banner').addEventListener('click', instead);
+go.addEventListener('click', (e) => { if (shown?.game) visit(shown.game); else if (shown?.prop === 'crate') instead(e); });
+// A middle click opens a tab too, but browsers report it separately
+addEventListener('auxclick', (e) => { if (e.button !== 1) return; const el = e.target as Element, g = el.closest('#go') ? shown?.game : slots.find((s) => s.el.contains(el))?.game; if (g) visit(g); });
 dialog.addEventListener('pointerenter', () => { hideAt = Infinity; });
 dialog.addEventListener('pointerleave', () => { hideAt = performance.now() + 700; });
 $('#close').addEventListener('click', () => { open(undefined); dismissed = facing(); });
 let dismissed: Slot | undefined;
+
+const info = $<HTMLButtonElement>('#info');
+const infoLabel = () => { const l = quiet ? 'Show info' : 'Hide info'; info.querySelector('span')!.textContent = l; info.setAttribute('aria-label', l); info.title = `${l} when you walk up to a machine`; info.classList.toggle('off', quiet); };
+const setQuiet = (v: boolean) => { quiet = v; write('info', v ? 'off' : 'on'); infoLabel(); open(undefined); };
+infoLabel();
+info.addEventListener('click', () => setQuiet(!quiet));
+$('#mute').addEventListener('click', () => { setQuiet(true); info.focus(); }); // shows where to turn it back on
 
 $<HTMLElement>('#floor').addEventListener('click', (e) => {
   if ((e.target as Element).closest('a, button')) return;
@@ -203,7 +250,7 @@ $<HTMLElement>('#floor').addEventListener('click', (e) => {
 const pet = () => { kitty.happy = performance.now() + 2600; meow(); };
 
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('dialog')) return; // let people type in the form
   const k = e.key.toLowerCase();
   if (steer[k]) { keys.add(k); e.preventDefault(); return; }
   if (k === 'escape') { open(undefined); dismissed = facing(); return; }
@@ -232,6 +279,18 @@ const label = () => { lamp.textContent = lit ? 'Lights off' : 'Lights on'; };
 label();
 lamp.addEventListener('click', () => { lit = !lit; write('lights', lit ? 'on' : 'off'); label(); dirty = true; });
 
+/* ---------- who's in ---------- */
+
+const door = $<HTMLElement>('#count');
+watch((all) => {
+  totals = all; door.hidden = !all; dirty = true; busy();
+  if (!all) { crowd.people = []; bots.people = []; return; }
+  const own = counted();
+  door.textContent = signText(all, own);
+  crowd.sync(seats(all, own).filter((id) => !id || slots.some((s) => s.game?.id === id)), still.matches);
+  bots.sync(Array<string>(Math.min(12, all.robots ?? 0)).fill(''), still.matches);
+});
+
 /* ---------- drawing ---------- */
 
 /** The big lightbox over the door, with chasing bulbs. */
@@ -251,6 +310,7 @@ function drawSlot(g: G, s: Slot, oy: number, t: number) {
   if (s.art) g.drawImage(s.art, x - (CAB_W + 12) / 2, y - CAB_H);
   else if (s.prop === 'claw') claw(g, x, y, t, clawRun);
   else if (s.prop === 'jukebox') jukebox(g, x, y, t, music.on);
+  else if (s.prop === 'robots') hatch(g, x, y, still.matches ? 1 : t, totals?.robots ?? 0);
   else crate(g, x, y);
 }
 /** Lit parts go on after the lighting pass, so they stay bright in the dark. */
@@ -267,8 +327,7 @@ function drawLit(g: G, s: Slot, oy: number, t: number) {
   if (played.has(s.game.id)) { box(g, '#17151a', x - 38, y - 129, 11, 11); box(g, '#ffd21f', x - 37, y - 128, 9, 9); stroke(g, '#17151a', x - 35, y - 124, x - 34, y - 122); stroke(g, '#17151a', x - 34, y - 122, x - 31, y - 126); }
 }
 
-let t = 0, last = 0, dirty = true, tick = 0;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
+let t = 0, last = 0, tick = 0;
 
 function draw(all: boolean) {
   const g = view[1], l = light[1], oy = Math.round(scrollY / S), vis = slots.filter((s) => s.y > oy - 12 && s.y - CAB_H - 14 < oy + H);
@@ -278,7 +337,8 @@ function draw(all: boolean) {
   if (oy < WALL) { g.drawImage(wall[0], 0, -oy); box(g, '#00000055', 0, WALL - oy, W, 5); }
 
   const things: [number, () => void][] = vis.map((s) => [s.y, () => drawSlot(g, s, oy, t)]);
-  for (const c of crowd) things.push([c.y, () => person(g, c.x, c.y - oy, 1, still.matches ? 0 : Math.sin(t * 2 + c.i) > 0.3 ? t * 5 : 0, c.look)]);
+  for (const c of crowd.people) if (c.y - oy > -5 && c.y - oy < H + 32) things.push([c.y, () => person(g, c.x, c.y - oy, c.dir, c.seat && !c.way.length && !c.wave && !still.matches ? (Math.sin(t * 2 + c.lane) > 0.3 ? t * 5 : 0) : c.step, c.look, c.wave)]);
+  for (const b of bots.people) if (b.y - oy > -5 && b.y - oy < H + 32) things.push([b.y, () => robot(g, b.x, b.y - oy, b.dir, b.step, still.matches ? 1 : t, b.wave)]);
   things.push([kitty.y, () => cat(g, kitty.x, kitty.y - oy, performance.now() < kitty.happy ? 1 : 0, t)], [me.y, () => person(g, me.x, me.y - oy, me.dir, me.step, mine)]);
   things.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
 
@@ -290,9 +350,7 @@ function draw(all: boolean) {
   g.globalCompositeOperation = 'multiply'; g.drawImage(light[0], 0, 0); g.globalCompositeOperation = 'source-over';
 
   if (oy < WALL) sign(g, -oy, still.matches ? 0 : t);
-  // Screens glow, except where someone is standing in front of them
   for (const s of vis) drawLit(g, s, oy, t);
-  for (const c of crowd) if (c.y - oy > -5 && c.y - oy < H + 30) { const s = slots[c.i]!; if (c.y - 28 < s.y + SCREEN.y + SH) person(g, c.x, c.y - oy, 1, 0, c.look); }
   const near = vis.find((s) => me.y < s.y && me.y > s.y - 60 && Math.abs(me.x - s.x) < CAB_W / 2);
   if (near) { g.globalAlpha = 0.45; person(g, me.x, me.y - oy, me.dir, me.step, mine); g.globalAlpha = 1; } // so you never lose yourself behind a cabinet
 
@@ -310,7 +368,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   if (now - last < 15) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  const moving = walk(dt);
+  const moving = walk(dt), bustle = [crowd, bots].map((c) => c.update(dt, me, still.matches)).includes(true);
   if (clawRun) { clawRun += dt / 1.5; if (clawRun >= 1) { clawRun = 0; grab(); } }
   if (moving && keys.size && !clawRun) { const f = facing(); if (f !== dismissed) dismissed = undefined; if (f && f !== dismissed) open(f, true); else if (!f && active && hideAt === Infinity) open(undefined); }
   if (hideAt && now > hideAt) { hideAt = 0; open(undefined); }
@@ -318,7 +376,7 @@ function frame(now: number) {
   // Screens run at 15 frames a second like the real thing. Redraw in between only when something moved.
   const beat = Math.floor(t * 15) !== tick; tick = Math.floor(t * 15);
   if (still.matches && !moving && !scrolled && !dirty && !clawRun && !beat) return;
-  if (beat || moving || scrolled || dirty) draw(beat || dirty);
+  if (beat || moving || bustle || scrolled || dirty) draw(beat || dirty);
   dirty = false;
 }
 
@@ -329,5 +387,7 @@ addEventListener('resize', () => {
   const w = document.documentElement.clientWidth, h = window.innerHeight; if (w === width && Math.abs(h - height) < 1) return;
   const turned = w !== width; width = w; height = h; if (turned) { me.x = 0; me.y = 0; me.path = null; } layout(); dirty = true;
 });
+// The pixel font changes how tall the note and banner are, so measure again once it is in.
+document.fonts.ready.then(() => { if (!me.moved) me.y = 0; layout(); dirty = true; });
 document.documentElement.classList.add('ready');
 requestAnimationFrame(frame);

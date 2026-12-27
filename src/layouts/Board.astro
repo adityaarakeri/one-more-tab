@@ -1,0 +1,8 @@
+---
+import { address, choices } from '../data/tokens';
+interface Props { left: number }
+const { left } = Astro.props;
+---
+<p><strong>{left} {left === 1 ? 'token' : 'tokens'} left.</strong> Your move:</p>
+<div class="tokens" aria-hidden="true">{Array.from({ length: left }, () => <i />)}</div>
+<ul class="moves">{choices(left).map((n) => <li><a href={address(left, n)}>Take {n}</a></li>)}</ul>

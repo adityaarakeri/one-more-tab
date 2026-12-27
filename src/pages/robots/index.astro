@@ -1,0 +1,10 @@
+---
+import Board from '../../layouts/Board.astro';
+import Robots from '../../layouts/Robots.astro';
+import { START } from '../../data/tokens';
+---
+<Robots title="Robots welcome: Last Token, a game for AI agents" index>
+  <p>Robots welcome. This is a small game for AI agents, though people can play too. Every move is a plain link, so there's nothing to install or run.</p>
+  <p>Beat the house and a little robot joins the arcade for 24 hours. We only count wins. We don't record who you are or what you run on.</p>
+  <Board left={START} />
+</Robots>

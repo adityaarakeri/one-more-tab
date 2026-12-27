@@ -28,6 +28,18 @@ html:not(.js) main li { margin: 0 0 1rem; }
 /* A note pinned to the wall, under the sign */
 .js .hello { position: absolute; z-index: 1; left: calc(50% - 22 * var(--px)); transform: translateX(-50%); top: calc(76 * var(--px)); width: max-content; max-width: min(33rem, calc(100vw - 1rem)); margin: 0; padding: .45rem .8rem; background: var(--cream); color: var(--ink); text-align: center; box-shadow: 0 var(--px) 0 #d9c18a, var(--px) calc(var(--px) * 3) 0 #0006; }
 .hello strong { color: var(--red); font-weight: 400; }
+/* Sign by the door: how many came in */
+#count { position: absolute; z-index: 1; left: 0; top: 0; margin: 0; max-width: calc(100vw - 222px); min-height: 44px; display: flex; align-items: center; padding: .2rem .9rem; background: var(--ink); color: var(--coin); box-shadow: inset 0 0 0 var(--px) #3a3540; font-size: 1.25rem; line-height: 1; }
+
+/* Cloth banner strung across the room. layout() sets its height on the wall. */
+.js .banner { position: absolute; z-index: 1; left: calc(50% - 22 * var(--px)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem 1rem; width: max-content; max-width: calc(100vw - 1.5rem); min-height: 44px; padding: .45rem 1.1rem; background: var(--coin); color: var(--ink); text-align: center; text-decoration: none; box-shadow: inset 0 var(--px) 0 #fff1a8, inset 0 calc(var(--px) * -1) 0 #c98a12, var(--px) calc(var(--px) * 2) 0 #0006; }
+.js .banner::before, .js .banner::after { content: ''; position: absolute; top: calc(var(--px) * -5); width: var(--px); height: calc(var(--px) * 5); background: var(--ink); }
+.js .banner::before { left: 1rem; }
+.js .banner::after { right: 1rem; }
+.banner b { font-weight: 400; }
+.js .banner b { font-size: 1.6rem; line-height: 1; }
+.js .banner span { color: #a3130f; text-decoration: underline; text-underline-offset: 3px; }
+.js .banner:hover { background: #ffe67a; }
 .js .small { position: absolute; bottom: 0; left: 0; right: 0; margin: 0; padding: .6rem 1rem; background: #17151acc; font-size: 1.1rem; text-align: center; }
 .keys { display: none; }
 @media (hover: hover) and (pointer: fine) { .keys { display: inline; } }
@@ -44,37 +56,65 @@ html:not(.js) main li { margin: 0 0 1rem; }
 .hud b { color: var(--coin); font-weight: 400; }
 .hud button { background: none; border: 0; border-left: var(--px) solid #3a3540; }
 .hud button:hover { color: var(--coin); }
+#info b { display: none; }
 
 /* Dialog box, straight out of an RPG */
-#dialog { position: fixed; z-index: 4; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(52rem, calc(100vw - 1.5rem)); display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; padding: 1.1rem; background: #1d2140; color: #fff8ea; border: var(--px) solid #fff8ea; outline: var(--px) solid var(--ink); box-shadow: inset 0 0 0 var(--px) #1d2140, inset 0 0 0 calc(var(--px) * 2) #5b67a8; animation: pop .16s steps(3); }
+#dialog { position: fixed; z-index: 4; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(40rem, calc(100vw - 1.5rem)); display: grid; grid-template-columns: auto 1fr auto; gap: .9rem; align-items: center; padding: .8rem; font-size: 1.15rem; line-height: 1.1; background: #1d2140; color: #fff8ea; border: var(--px) solid #fff8ea; outline: var(--px) solid var(--ink); box-shadow: inset 0 0 0 var(--px) #1d2140, inset 0 0 0 calc(var(--px) * 2) #5b67a8; animation: pop .16s steps(3); }
 @keyframes pop { from { transform: translate(-50%, 24px); } }
-#shot { display: block; width: 192px; height: 144px; background: #000; }
+#shot { display: block; width: 96px; height: 72px; background: #000; }
 .no-shot #shot { display: none; }
 .no-shot { grid-template-columns: 1fr auto !important; }
 h2 { margin: 0; font: 400 2.1rem/1 var(--txt); }
-#d-tag { margin: .3rem 0 .5rem; color: var(--coin); }
+#d-title { font-size: 1.5rem; }
+#d-tag { margin: .15rem 0 .25rem; color: var(--coin); }
+#d-busy { margin: 0 0 .25rem; color: #9fd8ff; }
 #d-body { margin: 0; max-width: 48ch; }
-#go { display: grid; place-items: center; min-width: 7rem; min-height: 60px; padding: 0 1.1rem; background: var(--red); color: #fff; font: 400 1.9rem/1 var(--txt); text-decoration: none; text-align: center; box-shadow: inset 0 calc(var(--px) * -2) 0 #8f1713, inset 0 var(--px) 0 #ff7a6b; }
+#go { display: grid; place-items: center; min-width: 5rem; min-height: 48px; padding: 0 .8rem; background: var(--red); color: #fff; font: 400 1.5rem/1 var(--txt); text-decoration: none; text-align: center; box-shadow: inset 0 calc(var(--px) * -2) 0 #8f1713, inset 0 var(--px) 0 #ff7a6b; }
 #go:hover { background: #f0443c; }
 #go:active { transform: translateY(var(--px)); box-shadow: inset 0 var(--px) 0 #8f1713; }
 #close { position: absolute; right: 0; top: 0; width: 44px; height: 44px; margin: -14px; background: var(--ink); border: var(--px) solid #fff8ea; font-size: 1.4rem; line-height: 1; }
-#close:hover { color: var(--coin); }
+#close:hover, #mute:hover { color: var(--coin); }
+#mute { position: absolute; right: 44px; top: 0; height: 32px; margin-top: -20px; padding: 0 .7rem; background: var(--ink); color: #fff8ea; border: var(--px) solid #fff8ea; font-size: 1.05rem; line-height: 1; }
+
+/* The form for sending in a game, on the same paper as the note */
+#submit { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 0; background: var(--cream); color: var(--ink); color-scheme: light; box-shadow: 0 var(--px) 0 #d9c18a, var(--px) calc(var(--px) * 4) 0 #0008; }
+#submit::backdrop { background: #0b0a14b8; }
+#submit form { display: grid; gap: .7rem; padding: 1.2rem 1.4rem 1.4rem; }
+#submit h2 { padding-right: 2.5rem; }
+#submit p { margin: 0; }
+#submit label { display: grid; gap: .2rem; }
+#submit input { width: 100%; min-height: 44px; padding: .3rem .6rem; font: inherit; color: var(--ink); background: #fffaf0; border: var(--px) solid var(--ink); border-radius: 0; }
+#submit input::placeholder { color: #6f6459; opacity: 1; }
+#submit [aria-invalid] { border-color: var(--red); }
+#submit :focus-visible { outline-color: #1257c9; }
+#s-privacy { font-size: 1.1rem; color: #5a4f45; }
+#s-note { color: #1b6b3a; }
+#s-note.bad { color: #a3130f; }
+#s-note:empty { display: none; }
+#submit form div { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+#submit [type=submit] { min-height: 52px; padding: 0 1.4rem; border: 0; background: var(--red); color: #fff; font-size: 1.6rem; box-shadow: inset 0 calc(var(--px) * -2) 0 #8f1713, inset 0 var(--px) 0 #ff7a6b; }
+#submit [type=submit]:hover { background: #f0443c; }
+#submit [type=submit]:disabled { opacity: .6; cursor: default; }
+#s-close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; background: var(--ink); color: var(--cream); border: 0; font-size: 1.4rem; line-height: 1; }
+#s-close:hover { color: var(--coin); }
 
 @media (max-width: 839px) {
   .js .hello { left: 50%; top: calc(100 * var(--px)); }
+  .js .banner { left: 50%; }
   .js main { margin-bottom: 0; }
   .neon { top: auto; bottom: 0; left: 0; transform: none; flex-direction: row; justify-content: center; padding: .3rem; min-height: 52px; gap: .7rem; }
   .neon svg { width: 22px; height: 22px; }
   .neon span { writing-mode: horizontal-tb; font-size: 1.5rem; }
   .js .small { padding-bottom: calc(60px + .6rem); }
-  .hud { font-size: 1.1rem; }
+  .hud, #count { font-size: 1.1rem; }
   .hud > * { padding: 0 .6rem; }
-  #dialog { bottom: 64px; grid-template-columns: 96px 1fr; gap: .8rem; padding: .8rem; align-items: start; }
-  .no-shot { grid-template-columns: 1fr !important; }
-  #shot { width: 96px; height: 72px; }
-  h2 { font-size: 1.5rem; padding-right: 1.2rem; }
-  #dialog { font-size: 1.2rem; }
-  #go { grid-column: 1 / -1; min-height: 52px; }
-  #close { margin: -10px -4px; }
+  #dialog { bottom: 60px; grid-template-columns: 1fr auto; gap: .7rem; padding: .8rem .7rem .7rem; }
+  #shot { display: none; } /* the machine itself is right there */
+  #close { margin: -16px -4px; }
+  h2 { font-size: 1.5rem; }
+  #info { min-width: 44px; justify-content: center; }
+  #info span { display: none; }
+  #info b { display: inline; }
+  #info.off b { color: #8d8794; text-decoration: line-through; }
 }
 @media (prefers-reduced-motion: reduce) { #dialog { animation: none; } }

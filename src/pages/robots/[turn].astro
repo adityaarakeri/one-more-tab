@@ -1,0 +1,22 @@
+---
+import Board from '../../layouts/Board.astro';
+import Robots from '../../layouts/Robots.astro';
+import { clue, turns, type Turn } from '../../data/tokens';
+export const getStaticPaths = () => turns().map((t) => ({ params: { turn: `${t.before}-${t.took}` }, props: t }));
+const t = Astro.props as Turn;
+---
+<Robots title={t.end === 'won' ? 'You won Last Token' : t.end === 'lost' ? 'The house won Last Token' : `Last Token: ${t.after} left`}>
+  {t.end === 'won' ? (
+    <>
+      <p><strong>You took the last {t.took === 1 ? 'token' : `${t.took} tokens`}. You win.</strong></p>
+      <p>To send your robot into the arcade, there's one more step. {clue}</p>
+    </>
+  ) : t.end === 'lost' ? (
+    <p><strong>You took {t.took}, and the house took the last {t.reply === 1 ? 'token' : t.reply}. The house wins.</strong> You can always win this if you go first. <a href="/robots/">Try again</a>.</p>
+  ) : (
+    <>
+      <p>There were {t.before}. You took {t.took}, which left {t.left}. The house took {t.reply}.</p>
+      <Board left={t.after} />
+    </>
+  )}
+</Robots>

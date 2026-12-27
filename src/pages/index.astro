@@ -1,16 +1,17 @@
 ---
 import '@fontsource/jersey-15/400.css';
 import '../styles/global.css';
-import { games, kinds, site } from '../data/site';
+import { games, kinds, site, submitUrl } from '../data/site';
 
 const playable = games.filter((g) => !g.waitlist).length;
 // The claw, the jukebox and the empty spot stand between the games.
 const slots: string[] = games.map((g) => g.id);
 slots.splice(4, 0, 'claw');
 slots.splice(12, 0, 'jukebox');
+slots.splice(17, 0, 'robots');
 slots.push('crate');
 const byId = new Map(games.map((g) => [g.id, g]));
-const props: Record<string, string> = { claw: 'Lucky Claw: pick a random game', jukebox: 'Jukebox: turn the music on or off', crate: 'Next game goes here: more machines on the way' };
+const props: Record<string, string> = { claw: 'Lucky Claw: pick a random game', jukebox: 'Jukebox: turn the music on or off', crate: 'Next game goes here: made a game? Get it listed' };
 const latest = games.map((g) => g.added).sort().at(-1)!;
 const updated = new Date(`${latest}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const follow = `https://x.com/intent/follow?screen_name=${site.xHandle}`;
@@ -26,6 +27,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
     <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{title}</title>
     <meta name="description" content={site.description} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Summary for AI agents" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {Astro.site && <link rel="canonical" href={Astro.site.href} />}
     <meta property="og:type" content="website" />
@@ -40,10 +42,12 @@ const title = `${site.name}: a pixel arcade of browser games`;
 
     <main id="floor">
       <h1>{site.name}</h1>
+      <p id="count" title="Visits to the arcade" hidden></p>
       <p class="hello">
         {playable} browser games you can play right now. We keep adding new and better ones, so bookmark this page<span class="keys"> (<span id="mod">Ctrl</span>+D)</span>.{' '}
         <strong id="since" hidden></strong>
       </p>
+      <a class="banner" href={submitUrl} target="_blank" rel="noopener"><b>Made a game? Get it listed here.</b> <span>Send it in</span></a>
       <ul>
         {slots.map((id) => {
           const g = byId.get(id);
@@ -53,12 +57,14 @@ const title = `${site.name}: a pixel arcade of browser games`;
                 <a data-slot={id} href={g.url} target="_blank" rel="noopener">
                   <b>{g.title}</b> <span>{kinds[g.kind]}. {g.blurb} {g.waitlist ? 'Waitlist only.' : ''} Opens in a new tab.</span>
                 </a>
+              ) : id === 'robots' ? (
+                <a data-slot={id} href="/robots/" target="_blank" rel="noopener"><b>Robots welcome</b> <span>Last Token, a small game for AI agents. Opens in a new tab.</span></a>
               ) : <button data-slot={id} type="button">{props[id]}</button>}
             </li>
           );
         })}
       </ul>
-      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. The little screens are our own pixel drawings, not footage.</p>
+      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. The little screens are our own pixel drawings, not footage. We count visits and game opens, not people.</p>
     </main>
 
     <a class="neon" href={follow} target="_blank" rel="noopener" aria-label={`Follow @${site.xHandle} on X`}>
@@ -69,6 +75,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
 
     <div class="hud">
       <span title="Games you've opened">Played <b id="tally">0</b></span>
+      <button id="info" type="button"><span>Hide info</span><b aria-hidden="true">i</b></button>
       <button id="lights" type="button">Lights on</button>
     </div>
 
@@ -77,11 +84,28 @@ const title = `${site.name}: a pixel arcade of browser games`;
       <div>
         <h2 id="d-title"></h2>
         <p id="d-tag"></p>
+        <p id="d-busy" hidden></p>
         <p id="d-body"></p>
       </div>
       <a id="go" target="_blank" rel="noopener">Play</a>
+      <button id="mute" type="button">Stop showing these</button>
       <button id="close" type="button" aria-label="Close">x</button>
     </section>
+    <dialog id="submit" aria-labelledby="s-title">
+      <form novalidate>
+        <h2 id="s-title">Get your game listed</h2>
+        <p>It has to run in a browser and be playable now. I try each one and pick what gets in.</p>
+        <label>Link to the game <input name="url" type="url" maxlength="300" placeholder="https://" autocomplete="off" required /></label>
+        <label>Name <input name="title" maxlength="60" autocomplete="off" required /></label>
+        <label>What do you do in it? <input name="blurb" maxlength="200" autocomplete="off" required /></label>
+        <label>Controls <input name="controls" maxlength="60" placeholder="Keyboard, touch, gamepad" autocomplete="off" required /></label>
+        <label>Your X handle, optional <input name="handle" maxlength="16" placeholder="@" autocomplete="off" aria-describedby="s-privacy" /></label>
+        <p id="s-privacy">The handle is only for getting in touch. We keep what you type here until I've looked at the game.</p>
+        <p id="s-note" role="status"></p>
+        <div><button type="submit">Send it in</button> <a href={submitUrl} target="_blank" rel="noopener">Or post it to me on X</a></div>
+      </form>
+      <button id="s-close" type="button" aria-label="Close">x</button>
+    </dialog>
     <script>
       import '../arcade/room.ts';
       if (/Mac/.test(navigator.userAgent)) document.querySelector('#mod')!.textContent = '⌘';
