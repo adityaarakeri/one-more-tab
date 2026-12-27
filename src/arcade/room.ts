@@ -165,6 +165,7 @@ const facing = () => slots.find((s) => Math.abs(me.x - s.x) < CAB_W / 2 + 2 && m
 
 const dialog = $<HTMLElement>('#dialog'), shot = $<HTMLCanvasElement>('#shot'), go = $<HTMLAnchorElement>('#go');
 const shotG = shot.getContext('2d')!;
+let quiet = read('info') === 'off';
 let active: Slot | undefined, shown: Slot | undefined, hideAt = 0, clawRun = 0, prize: Slot | undefined;
 const played = new Set(list('played').filter((id) => games.some((g) => g.id === id)));
 const tally = () => { $('#tally').textContent = `${played.size}/${playable.length}`; };
@@ -180,10 +181,13 @@ function busy() {
   const who = n === 1 ? (gate ? '1 robot' : '1 person') : `${n.toLocaleString('en-US')} ${gate ? 'robots' : 'people'}`;
   el.hidden = !n; el.textContent = `${who} ${gate ? 'beat the house' : 'opened this'} in the last 24 hours`;
 }
-function open(s: Slot | undefined, hold = false) {
+/** asked: the visitor wants this one, so it shows even with the info box turned off. */
+function open(s: Slot | undefined, hold = false, asked = false) {
   if (s === active && !dialog.hidden) return;
   active = s; if (!s) { dialog.hidden = true; shown = undefined; return; }
-  hideAt = hold ? Infinity : 0; shown = s; dialog.classList.toggle('no-shot', !s.game);
+  hideAt = hold ? Infinity : 0;
+  if (quiet && !asked) { dialog.hidden = true; shown = undefined; return; } // only the corners light up
+  shown = s; dialog.classList.toggle('no-shot', !s.game);
   if (s.game) say(s.game.title, `${s.game.id === pick.id ? "Today's pick, " : ''}${kinds[s.game.kind]}. ${s.game.controls}`, s.game.blurb, { href: s.game.url, label: s.game.waitlist ? 'Join waitlist' : 'Play' });
   else if (s.prop === 'claw') say('Lucky Claw', "Can't decide?", 'Click it, or press Enter, and the claw picks a game for you.');
   else if (s.prop === 'jukebox') say('Jukebox', music.on ? 'Playing' : 'Quiet', music.on ? 'Click it again to turn the music off.' : 'Click it, or press Enter, for some music.');
@@ -199,7 +203,7 @@ function use(s: Slot) {
 }
 function grab() {
   const pool = slots.filter((s) => s.game && !s.game.waitlist && s !== prize), fresh = pool.filter((s) => !played.has(s.game!.id)), from = fresh.length ? fresh : pool;
-  prize = from[Math.floor(Math.random() * from.length)]!; coin(); active = undefined; open(prize, true); $('#d-tag').textContent = `The claw got you this one. ${$('#d-tag').textContent}`;
+  prize = from[Math.floor(Math.random() * from.length)]!; coin(); active = undefined; open(prize, true, true); $('#d-tag').textContent = `The claw got you this one. ${$('#d-tag').textContent}`;
 }
 
 for (const s of slots) {
@@ -212,7 +216,7 @@ for (const s of slots) {
     me.path = { x: s.x, y: s.y + 20 };
     if (s.game || s.prop === 'robots') {
       // First tap shows what it is, second tap (or Play) opens it. A mouse has hover for that.
-      if (touch && shown !== s) { e.preventDefault(); open(s, true); return; }
+      if (touch && shown !== s && !quiet) { e.preventDefault(); open(s, true); return; }
       if (s.game) visit(s.game);
     } else use(s);
   });
@@ -229,6 +233,13 @@ dialog.addEventListener('pointerenter', () => { hideAt = Infinity; });
 dialog.addEventListener('pointerleave', () => { hideAt = performance.now() + 700; });
 $('#close').addEventListener('click', () => { open(undefined); dismissed = facing(); });
 let dismissed: Slot | undefined;
+
+const info = $<HTMLButtonElement>('#info');
+const infoLabel = () => { const l = quiet ? 'Show info' : 'Hide info'; info.querySelector('span')!.textContent = l; info.setAttribute('aria-label', l); info.title = `${l} when you walk up to a machine`; info.classList.toggle('off', quiet); };
+const setQuiet = (v: boolean) => { quiet = v; write('info', v ? 'off' : 'on'); infoLabel(); open(undefined); };
+infoLabel();
+info.addEventListener('click', () => setQuiet(!quiet));
+$('#mute').addEventListener('click', () => { setQuiet(true); info.focus(); }); // shows where to turn it back on
 
 $<HTMLElement>('#floor').addEventListener('click', (e) => {
   if ((e.target as Element).closest('a, button')) return;

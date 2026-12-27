@@ -121,6 +121,7 @@ For driving games, `road()` in the same file does most of the work.
 ## What's in the room
 
 - **Cabinets.** Hover to read about a game, click to play it in a new tab. On a phone, the first tap shows the details and Play opens the game.
+- **The info box.** Opens when you reach a machine. "Hide info" in the corner turns it off, and your browser remembers. With it off, a tap on a phone opens the game straight away.
 - **You.** Walk with WASD or the arrow keys, or click the floor. Enter plays the machine in front of you.
 - **The crowd.** One person for each visit in the last 24 hours, up to 40, standing at the games that got opened. New ones walk in while you watch. The sign by the door has the full number.
 - **Lucky Claw.** Picks a game for you, and goes for ones you haven't opened yet.
@@ -137,7 +138,7 @@ The first time you move, tap, scroll or press a key, the site adds one to this h
 
 It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and it's used for a moment to limit spam.
 
-Your browser keeps its own note (`localStorage`) of what it already reported, so you aren't counted twice in a day. It also keeps your list of opened games, your last visit and the light switch. None of those notes are sent anywhere.
+Your browser keeps its own note (`localStorage`) of what it already reported, so you aren't counted twice in a day. It also keeps your list of opened games, your last visit, the light switch and whether the info box is on. None of those notes are sent anywhere.
 
 If you send in a game, the site keeps what you typed and the date until the owner accepts or rejects it. Cloudflare's recoverable copy can last a little longer.
 
