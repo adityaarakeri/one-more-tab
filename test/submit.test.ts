@@ -44,6 +44,7 @@ test('ids never clash with other games or the fixtures', () => {
   assert.equal(entry(row, []).id, 'claw-2'); assert.equal(entry({ ...row, title: 'Rain' }, [{ id: 'rain' }]).id, 'rain-2');
   assert.equal(entry({ ...row, title: 'ゲーム' }, []).id, 'game'); assert.equal(entry({ ...row, title: 'ゲーム' }, []).cabinet.marquee, 'NEW GAME');
 });
+test('a game called Constructor gets a safe id', () => assert.equal(entry({ url: 'https://a.com/', title: 'Constructor', blurb: 'b', controls: 'c' }, []).id, 'constructor-2'));
 test('adding a game leaves the rest of the file alone', () => {
   const text = readFileSync(new URL('../src/data/games.json', import.meta.url), 'utf8');
   assert.equal(format(JSON.parse(text)), text);

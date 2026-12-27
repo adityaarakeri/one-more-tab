@@ -9,7 +9,7 @@ export function entry(row, games, kind = 'odd', added = new Date().toISOString()
   const plain = row.title.normalize('NFKD').replace(/\p{M}/gu, '');
   const base = plain.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '') || 'game';
   let id = base;
-  for (let n = 2; taken.has(id) || games.some((g) => g.id === id); n++) id = `${base}-${n}`;
+  for (let n = 2; taken.has(id) || id in {} || games.some((g) => g.id === id); n++) id = `${base}-${n}`;
   // The sign has 15 letters and only these characters. Drop whole words until it fits.
   const words = plain.toUpperCase().replace(/[^A-Z0-9!?.: -]/g, '').trim().split(/\s+/);
   while (words.length > 1 && words.join(' ').length > 15) words.pop();

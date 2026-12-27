@@ -10,7 +10,8 @@ const quit = (msg) => { console.error(msg); process.exit(1); };
 
 function sql(command) {
   const run = spawnSync('npx', ['wrangler', 'd1', 'execute', 'SUBMISSIONS', local ? '--local' : '--remote', '--json', '--command', command], { encoding: 'utf8' });
-  if (/no such table/.test(run.stdout + run.stderr)) return []; // nobody has sent anything yet
+  // Only look for this in a failed run. In a good one it could be the name of a game.
+  if (run.status !== 0 && /no such table/.test(run.stdout + run.stderr)) return []; // nobody has sent anything yet
   if (run.status !== 0) quit(`${run.stdout}${run.stderr}\nCould not reach the pile. Are you logged in (npx wrangler login), and is database_id set in wrangler.jsonc?`);
   return JSON.parse(run.stdout).at(-1).results;
 }

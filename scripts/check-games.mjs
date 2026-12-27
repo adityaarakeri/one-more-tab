@@ -13,6 +13,7 @@ for (const g of games) {
   const say = (what) => problems.push(`${g.id ?? g.title ?? '(no id)'}: ${what}`);
   for (const key of ['id', 'title', 'url', 'blurb', 'controls']) if (!g[key]) say(`"${key}" is missing`);
   if (!/^[a-z0-9-]+$/.test(g.id ?? '')) say('id should be lowercase letters, numbers and dashes');
+  if (g.id in {}) say('id is a word JavaScript already uses, pick another');
   if (ids.has(g.id)) say('id is used twice');
   if (!URL.canParse(g.url) || new URL(g.url).protocol !== 'https:') say('url should start with https://');
   const url = String(g.url).replace(/\/$/, '');

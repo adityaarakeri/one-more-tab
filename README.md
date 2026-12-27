@@ -93,8 +93,10 @@ The form in the arcade puts games in a pile that only you can see. Reading it us
 ```bash
 npm run submissions                    # what's waiting
 npm run submissions -- accept 3 race   # adds #3 to games.json with starter colours
-npm run submissions -- reject 3        # deletes it for good
+npm run submissions -- reject 3        # deletes it
 ```
+
+Cloudflare may keep a recoverable copy of deleted entries for a while, up to about 30 days depending on your plan.
 
 Accepting only edits `games.json` on your machine. Check the wording, link and cabinet colours, then deploy. There are no alerts, so look in now and then. Add `--local` to use the test pile from `npm run arcade`.
 
@@ -130,13 +132,13 @@ For driving games, `road()` in the same file does most of the work.
 
 ### What it counts
 
-The first time you move, tap, scroll or press a key, the site adds one to this hour's visits. When you open a game, it adds one to that game. That's all it stores: the hour, what happened and how many times. Counts are deleted after about a day.
+The first time you move, tap, scroll or press a key, the site adds one to this hour's visits. When you open a game, it adds one to that game. That's all it stores: the hour, what happened and how many times. Counts are deleted after about a day, though Cloudflare may keep a recoverable copy for up to about 30 days.
 
 It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and it's used for a moment to limit spam.
 
 Your browser keeps its own note (`localStorage`) of what it already reported, so you aren't counted twice in a day. It also keeps your list of opened games, your last visit and the light switch. None of those notes are sent anywhere.
 
-If you send in a game, the site keeps what you typed and the date until the owner accepts or rejects it.
+If you send in a game, the site keeps what you typed and the date until the owner accepts or rejects it. Cloudflare's recoverable copy can last a little longer.
 
 The cabinets are ordinary links laid over the drawing. Tab, screen readers and search engines all work, and with JavaScript off the page turns into a plain list.
 
