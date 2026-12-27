@@ -51,3 +51,18 @@ test('adding a game leaves the rest of the file alone', () => {
   const odd = [{ id: 'a', blurb: 'Press [ or { to "jump" ]' }];
   assert.deepEqual(JSON.parse(format(odd)), odd);
 });
+
+test('SQL in a submission is stored as plain text and never runs', () => {
+  const attacks = ["'); DROP TABLE submissions; --", "' OR '1'='1", '" OR 1=1 --', "x', 'y', 'z', '', '2020-01-01'); DELETE FROM submissions; --", "' UNION SELECT name,sql,1,1,1,1,1,1 FROM sqlite_master --", '?1 ?2 :a @b $c', "Robert'); ATTACH DATABASE 'x' AS y; --", '/* */ ; PRAGMA writable_schema=1;'];
+  const db = new DatabaseSync(':memory:'); db.exec(TABLE);
+  attacks.forEach((bad, i) => {
+    const r = clean({ url: `https://example.com/${i}?q=${bad}`, title: bad, blurb: bad, controls: bad, handle: '' });
+    assert.ok('title' in r, bad);
+    assert.equal(Number(db.prepare(INSERT).run(linkKey(r.url), r.url, r.title, r.blurb, r.controls, r.handle, '2026-12-27').changes), 1);
+    assert.ok('field' in clean({ ...good, handle: bad }), 'a handle cannot carry SQL');
+  });
+  const rows = db.prepare('SELECT * FROM submissions ORDER BY id').all();
+  assert.deepEqual(rows.map((r) => r.title), attacks);
+  assert.deepEqual(rows.map((r) => r.blurb), attacks);
+  assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => t.name), ['submissions']);
+});
