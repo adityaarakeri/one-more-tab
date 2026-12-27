@@ -40,6 +40,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
 
     <main id="floor">
       <h1>{site.name}</h1>
+      <p id="count" title="Visits to the arcade" hidden></p>
       <p class="hello">
         {playable} browser games you can play right now. We keep adding new and better ones, so bookmark this page<span class="keys"> (<span id="mod">Ctrl</span>+D)</span>.{' '}
         <strong id="since" hidden></strong>
@@ -59,7 +60,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
           );
         })}
       </ul>
-      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. The little screens are our own pixel drawings, not footage.</p>
+      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. The little screens are our own pixel drawings, not footage. We count visits and game opens, not people.</p>
     </main>
 
     <a class="neon" href={follow} target="_blank" rel="noopener" aria-label={`Follow @${site.xHandle} on X`}>
@@ -78,6 +79,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
       <div>
         <h2 id="d-title"></h2>
         <p id="d-tag"></p>
+        <p id="d-busy" hidden></p>
         <p id="d-body"></p>
       </div>
       <a id="go" target="_blank" rel="noopener">Play</a>

@@ -10,8 +10,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check && node scripts/check-games.mjs",
-    "art": "node scripts/make-readme-art.mjs"
+    "check": "astro check && tsc -p worker && node scripts/check-games.mjs && node --test \"test/*.test.ts\"",
+    "art": "node scripts/make-readme-art.mjs",
+    "arcade": "astro build && wrangler dev",
+    "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource/jersey-15": "^6.0.0",
@@ -19,6 +21,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "typescript": "^6.0.3"
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.177.0"
   }
 }

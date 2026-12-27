@@ -1,5 +1,7 @@
 // The room itself: layout, movement, lighting, and wiring the canvas to the real links on the page.
 import { games, kinds, submitUrl, type Game } from '../data/site';
+import { mine as counted, record, watch } from './count';
+import { Crowd, seats, signText, type Totals } from './crowd';
 import { demakes, fallback, SH, SW } from './demakes';
 import { box, centered, disc, hash, mod, sheet, stroke, textWidth, type G } from './draw';
 import { coin, meow, music, whirr } from './sound';
@@ -9,6 +11,9 @@ const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage is blocked, carry on */ } };
 const list = (k: string): string[] => { try { const v: unknown = JSON.parse(read(k) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let dirty = true;
 
 /* ---------- what stands where ---------- */
 
@@ -102,21 +107,26 @@ function layout() {
   me.x = Math.min(Math.max(me.x || slots[0]!.x + pitch / 2, 10), W - 10);
   me.y = Math.min(Math.max(me.y || WALL + FOOT + 28, WALL + 8), worldH - 6);
   Object.assign(kitty, { x: slots[Math.min(cols - 1, slots.length - 1)]!.x - pitch / 2 - 2, y: WALL + FOOT + 26 });
-  crowd.length = 0;
-  slots.forEach((s, i) => { if (s.game && s.game.cabinet.rig !== 'wheel' && hash(i + 4) > 0.45 && s.game.id !== pick.id && !s.game.waitlist) crowd.push({ x: s.x + (s.game.cabinet.rig === 'gun' ? -20 : 0), y: s.y + 13, look: looks[crowd.length % looks.length]!, i }); });
+  crowd.room = {
+    rows: Array.from({ length: Math.ceil(slots.length / cols) }, (_, i) => WALL + FOOT + i * PITCH),
+    aisles: Array.from({ length: cols - 1 }, (_, i) => left + pitch * (i + 1)),
+    left: 12, right: W - strip - 12, door: { x: Math.round((W - strip) / 2), y: WALL + 12 },
+    spot: (id, n) => {
+      const s = slots.find((o) => o.game?.id === id)!, rig = s.game!.cabinet.rig;
+      // Wheels come with a seat, so people stand beside or behind it
+      const [dx, dy] = (rig === 'wheel' ? [[-26, 15], [26, 15], [0, 27]] : rig === 'gun' ? [[-20, 13], [20, 13], [0, 18]] : [[0, 13], [-24, 16], [24, 16]])[n]!;
+      return { x: s.x + dx!, y: s.y + dy! };
+    },
+  };
+  crowd.settle();
 }
 
 /* ---------- people ---------- */
 
 const me = { x: 0, y: 0, dir: 0, step: 0, path: null as null | { x: number; y: number }, stuck: 0, moved: false };
 const mine: Look = { skin: '#d99a6c', hair: '#2a1a14', top: '#ffd21f', legs: '#2f4a8a', shoes: '#f4f1e8', cap: '#d6302a' };
-const looks: Look[] = [
-  { skin: '#8d5a3c', hair: '#17110f', top: '#2fb5a4', legs: '#26262e', shoes: '#f4f1e8' },
-  { skin: '#f0c39a', hair: '#b5481f', top: '#7b5cd6', legs: '#3a4a6b', shoes: '#d6302a' },
-  { skin: '#c98d66', hair: '#1c1a24', top: '#e8e2d4', legs: '#5a2f3c', shoes: '#17151a' },
-  { skin: '#5f3a26', hair: '#0f0c0c', top: '#ff7a2e', legs: '#26344f', shoes: '#f4f1e8' },
-];
-const crowd: { x: number; y: number; look: Look; i: number }[] = [];
+const crowd = new Crowd(); // everyone else, see crowd.ts
+let totals: Totals | undefined; // stays undefined when there is no counter to ask
 const kitty = { x: 0, y: 0, happy: 0 };
 
 const blocked = (x: number, y: number) => x < 8 || x > W - 8 || y < WALL + 8 || y > worldH - 4 || slots.some((s) => Math.abs(x - s.x) < CAB_W / 2 + 5 && y > s.y - 30 && y < s.y + (s.game && s.game.cabinet.rig === 'gun' ? 6 : 13));
@@ -157,7 +167,12 @@ const tally = () => { $('#tally').textContent = `${played.size}/${playable.lengt
 function say(title: string, tag: string, body: string, link?: { href: string; label: string }) {
   $('#d-title').textContent = title; $('#d-tag').textContent = tag; $('#d-body').textContent = body;
   go.hidden = !link; if (link) { go.href = link.href; go.textContent = link.label; }
-  dialog.hidden = false;
+  dialog.hidden = false; busy();
+}
+/** How many opened the game in the dialog. Also runs when new totals come in. */
+function busy() {
+  const n = (shown?.game && totals?.opens[shown.game.id]) || 0, el = $<HTMLElement>('#d-busy');
+  el.hidden = !n; el.textContent = `${n === 1 ? '1 person' : `${n.toLocaleString('en-US')} people`} opened this in the last 24 hours`;
 }
 function open(s: Slot | undefined, hold = false) {
   if (s === active && !dialog.hidden) return;
@@ -168,7 +183,7 @@ function open(s: Slot | undefined, hold = false) {
   else if (s.prop === 'jukebox') say('Jukebox', music.on ? 'Playing' : 'Quiet', music.on ? 'Click it again to turn the music off.' : 'Click it, or press Enter, for some music.');
   else say('Made a game?', 'Get it listed here', 'This spot is kept free for the next one. If your game runs in a browser and people can play it now, send me the link.', { href: submitUrl, label: 'Post it to me on X' });
 }
-const visit = (g: Game) => { coin(); if (!g.waitlist) { played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
+const visit = (g: Game) => { coin(); if (!g.waitlist) { void record(g.id); played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
 function use(s: Slot) {
   if (s.prop === 'claw') { if (clawRun) return; whirr(); clawRun = 0.001; prize = undefined; active = s; shown = s; hideAt = Infinity; dialog.classList.add('no-shot'); say('Lucky Claw', 'Hold on', 'Going in...'); }
   else if (s.prop === 'jukebox') { music.toggle(); active = undefined; open(s, true); }
@@ -195,6 +210,8 @@ for (const s of slots) {
   });
 }
 go.addEventListener('click', () => { if (shown?.game) visit(shown.game); });
+// A middle click opens a tab too, but browsers report it separately
+addEventListener('auxclick', (e) => { if (e.button !== 1) return; const el = e.target as Element, g = el.closest('#go') ? shown?.game : slots.find((s) => s.el.contains(el))?.game; if (g) visit(g); });
 dialog.addEventListener('pointerenter', () => { hideAt = Infinity; });
 dialog.addEventListener('pointerleave', () => { hideAt = performance.now() + 700; });
 $('#close').addEventListener('click', () => { open(undefined); dismissed = facing(); });
@@ -238,6 +255,17 @@ const label = () => { lamp.textContent = lit ? 'Lights off' : 'Lights on'; };
 label();
 lamp.addEventListener('click', () => { lit = !lit; write('lights', lit ? 'on' : 'off'); label(); dirty = true; });
 
+/* ---------- who's in ---------- */
+
+const door = $<HTMLElement>('#count');
+watch((all) => {
+  totals = all; door.hidden = !all; dirty = true; busy();
+  if (!all) { crowd.people = []; return; }
+  const own = counted();
+  door.textContent = signText(all, own);
+  crowd.sync(seats(all, own).filter((id) => !id || slots.some((s) => s.game?.id === id)), still.matches);
+});
+
 /* ---------- drawing ---------- */
 
 /** The big lightbox over the door, with chasing bulbs. */
@@ -273,8 +301,7 @@ function drawLit(g: G, s: Slot, oy: number, t: number) {
   if (played.has(s.game.id)) { box(g, '#17151a', x - 38, y - 129, 11, 11); box(g, '#ffd21f', x - 37, y - 128, 9, 9); stroke(g, '#17151a', x - 35, y - 124, x - 34, y - 122); stroke(g, '#17151a', x - 34, y - 122, x - 31, y - 126); }
 }
 
-let t = 0, last = 0, dirty = true, tick = 0;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
+let t = 0, last = 0, tick = 0;
 
 function draw(all: boolean) {
   const g = view[1], l = light[1], oy = Math.round(scrollY / S), vis = slots.filter((s) => s.y > oy - 12 && s.y - CAB_H - 14 < oy + H);
@@ -284,7 +311,7 @@ function draw(all: boolean) {
   if (oy < WALL) { g.drawImage(wall[0], 0, -oy); box(g, '#00000055', 0, WALL - oy, W, 5); }
 
   const things: [number, () => void][] = vis.map((s) => [s.y, () => drawSlot(g, s, oy, t)]);
-  for (const c of crowd) things.push([c.y, () => person(g, c.x, c.y - oy, 1, still.matches ? 0 : Math.sin(t * 2 + c.i) > 0.3 ? t * 5 : 0, c.look)]);
+  for (const c of crowd.people) if (c.y - oy > -5 && c.y - oy < H + 32) things.push([c.y, () => person(g, c.x, c.y - oy, c.dir, c.seat && !c.way.length && !c.wave && !still.matches ? (Math.sin(t * 2 + c.lane) > 0.3 ? t * 5 : 0) : c.step, c.look, c.wave)]);
   things.push([kitty.y, () => cat(g, kitty.x, kitty.y - oy, performance.now() < kitty.happy ? 1 : 0, t)], [me.y, () => person(g, me.x, me.y - oy, me.dir, me.step, mine)]);
   things.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
 
@@ -296,9 +323,7 @@ function draw(all: boolean) {
   g.globalCompositeOperation = 'multiply'; g.drawImage(light[0], 0, 0); g.globalCompositeOperation = 'source-over';
 
   if (oy < WALL) sign(g, -oy, still.matches ? 0 : t);
-  // Screens glow, except where someone is standing in front of them
   for (const s of vis) drawLit(g, s, oy, t);
-  for (const c of crowd) if (c.y - oy > -5 && c.y - oy < H + 30) { const s = slots[c.i]!; if (c.y - 28 < s.y + SCREEN.y + SH) person(g, c.x, c.y - oy, 1, 0, c.look); }
   const near = vis.find((s) => me.y < s.y && me.y > s.y - 60 && Math.abs(me.x - s.x) < CAB_W / 2);
   if (near) { g.globalAlpha = 0.45; person(g, me.x, me.y - oy, me.dir, me.step, mine); g.globalAlpha = 1; } // so you never lose yourself behind a cabinet
 
@@ -316,7 +341,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   if (now - last < 15) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  const moving = walk(dt);
+  const moving = walk(dt), bustle = crowd.update(dt, me, still.matches);
   if (clawRun) { clawRun += dt / 1.5; if (clawRun >= 1) { clawRun = 0; grab(); } }
   if (moving && keys.size && !clawRun) { const f = facing(); if (f !== dismissed) dismissed = undefined; if (f && f !== dismissed) open(f, true); else if (!f && active && hideAt === Infinity) open(undefined); }
   if (hideAt && now > hideAt) { hideAt = 0; open(undefined); }
@@ -324,7 +349,7 @@ function frame(now: number) {
   // Screens run at 15 frames a second like the real thing. Redraw in between only when something moved.
   const beat = Math.floor(t * 15) !== tick; tick = Math.floor(t * 15);
   if (still.matches && !moving && !scrolled && !dirty && !clawRun && !beat) return;
-  if (beat || moving || scrolled || dirty) draw(beat || dirty);
+  if (beat || moving || bustle || scrolled || dirty) draw(beat || dirty);
   dirty = false;
 }
 

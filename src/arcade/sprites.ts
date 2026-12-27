@@ -70,8 +70,8 @@ export function cabinet(game: Game, index: number): HTMLCanvasElement {
 
 export interface Look { skin: string; hair: string; top: string; legs: string; shoes: string; cap?: string }
 
-/** A person, about 14 x 26. dir: 0 down, 1 up, 2 left, 3 right. */
-export function person(g: G, x: number, y: number, dir: number, step: number, look: Look) {
+/** A person, about 14 x 26. dir: 0 down, 1 up, 2 left, 3 right. wave: above 0 lifts an arm, facing down only. */
+export function person(g: G, x: number, y: number, dir: number, step: number, look: Look, wave = 0) {
   x = Math.round(x); y = Math.round(y);
   const f = Math.floor(step) % 4, bob = f % 2, a = f === 1 ? 1 : f === 3 ? -1 : 0, side = dir > 1, s = dir === 2 ? -1 : 1, Y = y - bob;
   const b = (c: string, bx: number, by: number, w: number, h: number) => box(g, c, side && s < 0 ? x - bx - w + 1 : x + bx, Y + by, w, h);
@@ -80,7 +80,8 @@ export function person(g: G, x: number, y: number, dir: number, step: number, lo
   else { b(look.legs, -4, -8, 4, 6 - (a > 0 ? 1 : 0)); b(look.legs, 1, -8, 4, 6 - (a < 0 ? 1 : 0)); b(look.shoes, -4, -2 - (a > 0 ? 1 : 0), 4, 2); b(look.shoes, 1, -2 - (a < 0 ? 1 : 0), 4, 2); }
   b(look.top, side ? -4 : -5, -17, side ? 8 : 11, 10); b('#00000033', side ? -4 : -5, -9, side ? 8 : 11, 2);
   if (side) { b('#00000033', -1 + a, -15, 3, 7); b(look.skin, -1 + a * 2, -9, 3, 2); }
-  else { b(look.top, -7, -16 + a, 2, 7); b(look.top, 6, -16 - a, 2, 7); b(look.skin, -7, -9 + a, 2, 2); b(look.skin, 6, -9 - a, 2, 2); }
+  else { b(look.top, -7, -16 + a, 2, 7); b(look.skin, -7, -9 + a, 2, 2);
+    if (wave > 0 && !dir) { b(look.top, 6, -20, 2, 6); b(look.skin, 6 + (Math.floor(wave * 6) % 2) * 2, -23, 2, 3); } else { b(look.top, 6, -16 - a, 2, 7); b(look.skin, 6, -9 - a, 2, 2); } }
   b(look.skin, -4, -26, 9, 9); b(look.hair, -5, -28, 11, 4);
   if (dir === 1) b(look.hair, -5, -28, 11, 9);
   else if (side) { b(look.hair, -5, -28, 5, 8); b('#1a1216', 2, -22, 1, 2); }

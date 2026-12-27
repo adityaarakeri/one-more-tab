@@ -19,7 +19,7 @@
 
 People keep making small, strange, good games that live at a random link. You play one, close the tab, and never find it again. This is a room to keep them in: 18 so far, each with its own cabinet and a tiny looping version of the game on the screen.
 
-The room is drawn on a canvas in plain TypeScript, about 47 KB of it. There's no game engine, no sprite files, no database and no tracking.
+The room is drawn on a canvas in plain TypeScript, about 52 KB of it. There's no game engine, no sprite files, no accounts and no cookies. It counts visits and game opens, never who made them.
 
 ## Run it
 
@@ -37,8 +37,10 @@ Open http://localhost:4321. The page reloads as you edit.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Local server with live reload |
-| `npm run check` | Type check, plus a hunt for duplicate links and typos in the game list |
+| `npm run check` | Type check, tests, plus a hunt for duplicate links and typos in the game list |
+| `npm run arcade` | Builds the site and runs it with the crowd counter, at http://localhost:8787 |
 | `npm run build` | Builds the site into `dist/` |
+| `npm run deploy` | Builds and publishes to Cloudflare |
 | `npm run preview` | Serves `dist/` so you can look at the build |
 | `npm run art` | Redraws the banner and the screen sheet in this README |
 
@@ -105,6 +107,7 @@ For driving games, `road()` in the same file does most of the work.
 
 - **Cabinets.** Hover to read about a game, click to play it in a new tab. On a phone, the first tap shows the details and Play opens the game.
 - **You.** Walk with WASD or the arrow keys, or click the floor. Enter plays the machine in front of you.
+- **The crowd.** One person for each visit in the last 24 hours, up to 40, standing at the games that got opened. New ones walk in while you watch. The sign by the door has the full number.
 - **Lucky Claw.** Picks a game for you, and goes for ones you haven't opened yet.
 - **Jukebox.** A small tune, generated in the browser. Silent until someone clicks it.
 - **TODAY arrow.** One pick a day, the same for everyone. It works like a page-a-day calendar: the date decides the game, so there's no server choosing. It changes at midnight UTC.
@@ -112,7 +115,13 @@ For driving games, `road()` in the same file does most of the work.
 - **The banner and the crate.** Both ask game makers to get in touch. They open a post on X addressed to the owner, ready for a link.
 - **The cat.** Click it.
 
-Games you've opened, your last visit and the light switch are saved in your own browser (`localStorage`) and never leave it.
+### What it counts
+
+The first time you move, tap, scroll or press a key, the site adds one to this hour's visits. When you open a game, it adds one to that game. That's all it stores: the hour, what happened and how many times. Counts are deleted after about a day.
+
+It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and it's used for a moment to limit spam.
+
+Your browser keeps its own note (`localStorage`) of what it already reported, so you aren't counted twice in a day. It also keeps your list of opened games, your last visit and the light switch. None of those notes are sent anywhere.
 
 The cabinets are ordinary links laid over the drawing. Tab, screen readers and search engines all work, and with JavaScript off the page turns into a plain list.
 
@@ -126,6 +135,10 @@ The cabinets are ordinary links laid over the drawing. Tab, screen readers and s
 | `src/pages/index.astro` | The page, and where the claw and jukebox stand |
 | `src/styles/global.css` | Signs, notes and the dialog box |
 | `src/arcade/room.ts` | Layout, walking, lighting, clicks |
+| `src/arcade/crowd.ts` | Who stands where, and how they walk |
+| `src/arcade/count.ts` | Reports visits and opens, fetches the totals |
+| `worker/` | The counter that runs on Cloudflare |
+| `wrangler.jsonc` | Cloudflare settings |
 | `src/arcade/sprites.ts` | Cabinets, people, cat, claw, jukebox |
 | `src/arcade/demakes.ts` | The looping screens |
 | `src/arcade/draw.ts` | Pixel drawing helpers and the sign lettering |
@@ -138,12 +151,18 @@ The cabinets are ordinary links laid over the drawing. Tab, screen readers and s
 
 ## Put it online
 
-It's a static [Astro](https://astro.build) site, so any static host will do. On Vercel:
+It's an [Astro](https://astro.build) site with a small counter next to it, both on Cloudflare.
 
-1. [Import the repo](https://vercel.com/new).
-2. Leave the settings alone, since Vercel spots Astro by itself, and press Deploy.
+```bash
+npx wrangler login
+SITE_URL=https://your-address.example npm run deploy
+```
 
-Every push to `main` goes live after that. If you add your own domain, set `SITE_URL` (for example `https://example.com`) in the Vercel project settings and redeploy, so shared links show the right address.
+`SITE_URL` is the address people will visit. Shared links need it to show the preview picture. The first deploy prints your `workers.dev` address if you don't have a domain, so deploy again with that.
+
+Leave Cloudflare's bot blocking off if you want AI agents to be able to visit.
+
+Any static host works too. Without the counter there's just no crowd and no numbers.
 
 ## Credits
 
