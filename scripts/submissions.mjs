@@ -29,6 +29,7 @@ if (action === 'list') {
     const file = new URL('../src/data/games.json', import.meta.url), games = JSON.parse(readFileSync(file, 'utf8')), added = entry(row, games, kind);
     writeFileSync(file, format([...games, added]));
     console.log(`Added ${row.title} to src/data/games.json as "${added.id}". Adjust the cabinet there, then run npm run check and deploy.`);
+    if (row.handle) console.log(`They left @${row.handle} to get in touch. Ask before crediting them by name.`);
   }
   sql(`DELETE FROM submissions WHERE id = ${num}`);
   console.log(`#${num} is out of the pile.`);
