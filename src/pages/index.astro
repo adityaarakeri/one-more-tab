@@ -1,38 +1,33 @@
 ---
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource/atkinson-hyperlegible/400.css';
-import '@fontsource/atkinson-hyperlegible/700.css';
+import '@fontsource/jersey-15/400.css';
 import '../styles/global.css';
-import GameCard from '../components/GameCard.astro';
-import { coverOf, games, kinds, site, type Kind } from '../data/site';
+import { games, kinds, site } from '../data/site';
 
 const playable = games.filter((g) => !g.waitlist).length;
-const picks = games.filter((g) => !g.noPick).map((g) => ({ ...g, cover: coverOf(g) }));
-const first = picks[0]!;
+// The claw, the jukebox and the empty spot stand between the games.
+const slots: string[] = games.map((g) => g.id);
+slots.splice(4, 0, 'claw');
+slots.splice(12, 0, 'jukebox');
+slots.push('crate');
+const byId = new Map(games.map((g) => [g.id, g]));
+const props: Record<string, string> = { claw: 'Lucky Claw: pick a random game', jukebox: 'Jukebox: turn the music on or off', crate: 'Next game goes here: more machines on the way' };
 const latest = games.map((g) => g.added).sort().at(-1)!;
-const updated = new Date(`${latest}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const kindList = (Object.keys(kinds) as Kind[]).map((id) => ({ id, label: kinds[id], count: games.filter((g) => g.kind === id).length })).filter((k) => k.count);
-const xUrl = `https://x.com/intent/follow?screen_name=${site.xHandle}`;
-const url = Astro.site?.href;
+const updated = new Date(`${latest}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const follow = `https://x.com/intent/follow?screen_name=${site.xHandle}`;
 const og = Astro.site ? new URL('/og.png', Astro.site).href : '/og.png';
-const title = `${site.name}: browser games worth playing`;
+const title = `${site.name}: a pixel arcade of browser games`;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>
-      (function () {
-        var t = null;
-        try { t = localStorage.getItem('theme'); } catch (e) {}
-        document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      })();
-    </script>
+    <meta name="theme-color" content="#2c170a" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{title}</title>
     <meta name="description" content={site.description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    {url && <link rel="canonical" href={url} />}
+    {Astro.site && <link rel="canonical" href={Astro.site.href} />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={site.description} />
@@ -41,71 +36,55 @@ const title = `${site.name}: browser games worth playing`;
     <meta name="twitter:creator" content={`@${site.xHandle}`} />
   </head>
   <body>
-    <a class="skip" href="#games">Skip to the games</a>
-    <div class="shell">
-      <header class="side">
-        <div class="brand">
-          <a class="logo" href="/">One <br />More <br /><b>Tab</b></a>
-          <button id="theme" class="quiet" type="button" aria-label="Switch between light and dark">Dark</button>
-        </div>
+    <canvas id="screen" aria-hidden="true"></canvas>
 
-        <nav aria-label="Filter games">
-          <button type="button" data-filter="all" aria-pressed="true">All games <i>{games.length}</i></button>
-          {kindList.map((k) => <button type="button" data-filter={k.id} aria-pressed="false">{k.label} <i>{k.count}</i></button>)}
-          <button type="button" data-filter="saved" aria-pressed="false">Saved <i id="saved-count">0</i></button>
-        </nav>
+    <main id="floor">
+      <h1>{site.name}</h1>
+      <p class="hello">
+        {playable} browser games you can play right now. We keep adding new and better ones, so bookmark this page<span class="keys"> (<span id="mod">Ctrl</span>+D)</span>.{' '}
+        <strong id="since" hidden></strong>
+      </p>
+      <ul>
+        {slots.map((id) => {
+          const g = byId.get(id);
+          return (
+            <li>
+              {g ? (
+                <a data-slot={id} href={g.url} target="_blank" rel="noopener">
+                  <b>{g.title}</b> <span>{kinds[g.kind]}. {g.blurb} {g.waitlist ? 'Waitlist only.' : ''} Opens in a new tab.</span>
+                </a>
+              ) : <button data-slot={id} type="button">{props[id]}</button>}
+            </li>
+          );
+        })}
+      </ul>
+      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. The little screens are our own pixel drawings, not footage.</p>
+    </main>
 
-        <button id="random" class="random" type="button">Pick one for me</button>
+    <a class="neon" href={follow} target="_blank" rel="noopener" aria-label={`Follow @${site.xHandle} on X`}>
+      <svg viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h3v1h1v2h1v1h1V3h1V2h1V1h1V0h2v1h-1v1H9v1H8v1H7v2h1v1h1v2h1v1h1v1H8v-1H7V8H6V7H5v1H4v1H3v1H2v1H0v-1h1V9h1V8h1V7h1V5H3V3H2V1H0z" /></svg>
+      <span>@{site.xHandle}</span>
+      <em>Follow</em>
+    </a>
 
-        <a class="follow" href={xUrl} target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z" /></svg>
-          <span><strong>Follow @{site.xHandle}</strong><small>Come say hi on X</small></span>
-        </a>
-      </header>
-
-      <main>
-        <section class="intro">
-          <h1>Browser games worth <em>one more tab</em></h1>
-          <p>
-            {playable} games you can play right now, nothing to install. We update the list as we find new and better ones, so{' '}
-            <strong>bookmark this page<span class="keys"> (<kbd id="mod">Ctrl</kbd> <kbd>D</kbd>)</span></strong> and check back.
-          </p>
-          <p id="since" class="since" hidden></p>
-        </section>
-
-        <a id="pick" class="pick" href={first.url} target="_blank" rel="noopener" aria-label={`Today's pick: ${first.title}`}>
-          <img src={first.cover} alt="" width="960" height="640" />
-          <span class="price">Today's<br />pick</span>
-          <span class="pick-text">
-            <span class="pick-title">{first.title}</span>
-            <span class="pick-blurb">{first.blurb}</span>
-            <span class="pick-go">Play it</span>
-          </span>
-        </a>
-        <script is:inline define:vars={{ picks }}>
-          // Same pick for everyone on a given UTC day. Runs before paint, so nothing flickers.
-          (function () {
-            var g = picks[Math.floor(Date.now() / 864e5) % picks.length];
-            var el = document.getElementById('pick');
-            el.href = g.url;
-            el.setAttribute('aria-label', "Today's pick: " + g.title);
-            el.querySelector('img').src = g.cover;
-            el.querySelector('.pick-title').textContent = g.title;
-            el.querySelector('.pick-blurb').textContent = g.blurb;
-            window.__picks = picks.map(function (p) { return p.url; });
-          })();
-        </script>
-
-        <h2 id="games" tabindex="-1"><span id="heading">All games</span></h2>
-        <ul class="grid">{games.map((game) => <GameCard game={game} />)}</ul>
-        <p id="empty" class="empty" hidden>Nothing saved yet. Hit Save under a game and it'll be waiting here next time.</p>
-
-        <footer>
-          <p>Last updated {updated}. Found something better? <a href={`https://x.com/${site.xHandle}`} target="_blank" rel="noopener">Tell me on X</a>.</p>
-          <p>Every game belongs to whoever made it. This page only links to them, and the covers are our own drawings, not screenshots.</p>
-        </footer>
-      </main>
+    <div class="hud">
+      <span title="Games you've opened">Played <b id="tally">0</b></span>
+      <button id="lights" type="button">Lights on</button>
     </div>
-    <script>import '../scripts/page.ts';</script>
+
+    <section id="dialog" aria-live="polite" hidden>
+      <canvas id="shot" width="64" height="48" aria-hidden="true"></canvas>
+      <div>
+        <h2 id="d-title"></h2>
+        <p id="d-tag"></p>
+        <p id="d-body"></p>
+      </div>
+      <a id="go" target="_blank" rel="noopener">Play</a>
+      <button id="close" type="button" aria-label="Close">x</button>
+    </section>
+    <script>
+      import '../arcade/room.ts';
+      if (/Mac/.test(navigator.userAgent)) document.querySelector('#mod')!.textContent = '⌘';
+    </script>
   </body>
 </html>

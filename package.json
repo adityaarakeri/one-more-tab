@@ -10,12 +10,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check && node scripts/check-games.mjs",
-    "covers": "node scripts/make-covers.mjs"
+    "check": "astro check && node scripts/check-games.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.0",
-    "@fontsource/atkinson-hyperlegible": "^6.0.0",
+    "@fontsource/jersey-15": "^6.0.0",
     "astro": "^7.5.3"
   },
   "devDependencies": {

@@ -1,8 +1,8 @@
 # One More Tab
 
-A list of games you can play in the browser. You land on the page, click a cover, and the game opens in a new tab. That's the whole idea.
+A pixel-art arcade you can walk around in. Every cabinet is a real browser game: click one and it opens in a new tab.
 
-It's a static site built with [Astro](https://astro.build). There's no database, no login and no tracking.
+It's a static site built with [Astro](https://astro.build). The room is drawn on a canvas with plain TypeScript, no game engine and no image files. There's no database, no login and no tracking.
 
 ## Run it on your machine
 
@@ -18,14 +18,13 @@ Open http://localhost:4321. The page reloads as you edit.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Local server with live reload |
-| `npm run check` | Type check, plus a check for duplicate links, bad links and missing covers |
+| `npm run check` | Type check, plus a check of the game list for duplicates, bad links and typos |
 | `npm run build` | Builds the real site into `dist/` |
 | `npm run preview` | Serves `dist/` so you can look at the build |
-| `npm run covers` | Redraws the covers in `public/covers/` |
 
 ## Add a game
 
-1. Open `src/data/games.json` and add an entry:
+1. Add an entry to `src/data/games.json`:
 
    ```json
    {
@@ -35,52 +34,58 @@ Open http://localhost:4321. The page reloads as you edit.
      "kind": "race",
      "blurb": "One or two sentences on what you actually do in it.",
      "controls": "Keyboard",
-     "added": "2026-12-26",
-     "cover": "my-game.jpg"
+     "added": "2026-12-27",
+     "cabinet": { "marquee": "MY GAME", "body": "#1257c9", "trim": "#ff7a1a", "glow": "#4d9dff", "rig": "wheel" }
    }
    ```
 
-2. Put a picture in `public/covers/`. Any image format works, and 960 x 640 is the size to aim for. If the file is an SVG named after the id, you can leave `cover` out.
-3. Run `npm run check`, then commit and push.
+2. Run `npm run check`, then commit and push.
 
-The order in the file is the order on the page, so put your favourites at the top.
+That's enough. The cabinet builds itself from those colours and gets a stand-in screen with the game's name on it. The room grows by itself when a row fills up.
 
-`kind` is the shelf a game sits on:
+What the less obvious fields mean:
 
-| Kind | Shown as |
-| --- | --- |
-| `race` | Racing |
-| `explore` | Explore |
-| `shoot` | Shooters |
-| `ride` | Run and ride |
-| `odd` | Everything else |
+- `kind`: `race`, `explore`, `shoot`, `ride` or `odd`.
+- `marquee`: the lit sign on top, 15 characters at most.
+- `body`, `trim`, `glow`: cabinet colour, accent colour, and the colour of the light it throws on the carpet.
+- `rig`: what's bolted to the front. `wheel` (with a seat), `gun`, `board`, `bike` or `stick`.
+- `"waitlist": true`: for games that aren't open yet. They're left out of the count, the claw machine and today's pick.
 
-A few optional switches:
+The order in the file is the order in the room, so put your favourites first.
 
-- `"wide": true` gives the game a double-width cover on bigger screens.
-- `"waitlist": true` is for games that aren't open yet. They get a Waitlist sticker and don't count towards the number at the top.
-- `"noPick": true` keeps a game out of today's pick and the random button.
+### Give it a proper screen
 
-## How the moving parts work
+The little looping screens live in `src/arcade/demakes.ts`. Each one is a function that gets a 64 x 48 canvas and the time in seconds, and draws one frame. Think of a flipbook: you only describe what the page looks like at time `t`, and the arcade flips the pages. Add a function named after your game's id and it shows up on the cabinet. `road()` in the same file does most of the work for driving games.
 
-**Today's pick** changes at midnight UTC and is the same for everyone. Think of a page-a-day calendar: the day number decides which page you're on, so no server has to choose.
+## What's in the room
 
-**New stickers** work like a bookmark in a book. The browser remembers the last day you came, and anything with a later `added` date gets a sticker. First-time visitors don't see any. This is why a correct `added` date matters.
+- **Cabinets.** Hover to read about a game, click to play. On a phone, the first tap shows the details and Play opens the game.
+- **You.** Walk with WASD or the arrow keys, or click the floor. Enter plays the machine you're standing at.
+- **Lucky Claw.** Picks a game for you, favouring ones you haven't opened yet.
+- **Jukebox.** Plays a small tune made on the spot in the browser. Silent until someone clicks it.
+- **TODAY arrow.** One pick a day, same for everyone, changing at midnight UTC. It works like a page-a-day calendar: the day number decides the game, so no server is needed.
+- **NEW tags.** The browser remembers when you last came, like a bookmark in a book. Anything with a later `added` date gets a tag. First-time visitors see none, so set that date correctly.
+- **The crate.** The spot kept free for the next game.
+- **The cat.** Click it.
 
-**Saved games** and the light or dark choice live in the visitor's own browser (`localStorage`). They never leave it, and they won't follow someone to another device.
+Played games, the last visit and the light switch are saved in the visitor's own browser (`localStorage`). They never leave it.
+
+The cabinets are real links sitting on top of the drawing, so Tab, screen readers and search engines all work, and without JavaScript the page is a readable list.
 
 ## Where things are
 
 ```
-src/data/games.json         the list
-src/data/site.ts            site name, X handle, category names
-src/pages/index.astro       the page
-src/components/GameCard.astro
-src/scripts/page.ts         filters, saving, New stickers, random button
-src/styles/global.css       colours and layout
-scripts/make-covers.mjs     code that draws the covers
-scripts/check-games.mjs     the list checker
-public/og.png               preview image for shared links
+src/data/games.json       the list
+src/data/site.ts          site name, X handle, category names
+src/pages/index.astro     the page, and where the claw and jukebox stand
+src/styles/global.css     signs, notes and the dialog box
+src/arcade/room.ts        layout, walking, lighting, clicks
+src/arcade/sprites.ts     cabinets, people, cat, claw, jukebox
+src/arcade/demakes.ts     the looping screens
+src/arcade/draw.ts        pixel drawing helpers and the sign lettering
+src/arcade/sound.ts       coin, claw, meow, jukebox tune
+scripts/check-games.mjs   the list checker
+public/og.png             preview image for shared links
 ```
 
 ## Put it on Vercel
@@ -92,4 +97,4 @@ After that, every push to `main` goes live. If you add your own domain, set `SIT
 
 ## Credits
 
-Every game belongs to the people who made it. This site only links to them.
+Every game belongs to the people who made it. This site only links to them, and the small screens are our own drawings, not footage.

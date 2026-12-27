@@ -1,10 +1,12 @@
-// Catches the easy mistakes in games.json: duplicates, bad links, missing covers.
-import { existsSync, readFileSync } from 'node:fs';
+// Catches the easy mistakes in games.json: duplicates, bad links, broken cabinet settings.
+import { readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const games = JSON.parse(readFileSync(new URL('src/data/games.json', root), 'utf8'));
 const kinds = ['race', 'explore', 'shoot', 'ride', 'odd'];
-const problems = [];
+const rigs = ['wheel', 'gun', 'board', 'bike', 'stick'];
+const drawn = readFileSync(new URL('src/arcade/demakes.ts', root), 'utf8');
+const problems = [], notes = [];
 const ids = new Set(), urls = new Set();
 
 for (const g of games) {
@@ -17,9 +19,14 @@ for (const g of games) {
   if (urls.has(url)) say('this link is already on the list');
   if (!kinds.includes(g.kind)) say(`kind should be one of ${kinds.join(', ')}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(g.added ?? '')) say('added should look like 2026-12-26');
-  if (!existsSync(new URL(`public/covers/${g.cover ?? `${g.id}.svg`}`, root))) say('cover file not found in public/covers');
+  const c = g.cabinet ?? {};
+  for (const key of ['body', 'trim', 'glow']) if (!/^#[0-9a-f]{6}$/i.test(c[key] ?? '')) say(`cabinet.${key} should be a colour like #1257c9`);
+  if (!rigs.includes(c.rig)) say(`cabinet.rig should be one of ${rigs.join(', ')}`);
+  if (!c.marquee || c.marquee.length > 15) say('cabinet.marquee needs 1 to 15 characters');
+  if (!drawn.includes(`'${g.id}'(`) && !new RegExp(`^  ${g.id}\\(`, 'm').test(drawn)) notes.push(`${g.id}: no drawing in demakes.ts yet, it will use the stand-in screen`);
   ids.add(g.id); urls.add(url);
 }
 
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+if (notes.length) console.log(notes.join('\n'));
 console.log(`${games.length} games, all good.`);
