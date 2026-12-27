@@ -6,6 +6,11 @@
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
-  // At most 30 counted actions a minute from one address
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+  // Submitted games. Run "npx wrangler d1 create one-more-tab" once and put the id it prints here.
+  "d1_databases": [{ "binding": "SUBMISSIONS", "database_name": "one-more-tab", "database_id": "paste-the-id-here" }],
+  // Per address and minute: 30 counted actions, 5 tries at sending a game
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+  ]
 }

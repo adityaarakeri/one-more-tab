@@ -1,6 +1,7 @@
 # Live crowd and "get listed" banner
 
-Status: approved 2026-12-27. Build order: banner, crowd, robots.
+Status: approved 2026-12-27. Build order: banner, crowd,
+submissions, robots. Submissions were added after the banner and replace its X link.
 
 ## Why
 Show that people come in and play, by filling the arcade with one person per
@@ -57,6 +58,16 @@ visitor made it, or whether they went on to play.
 - Set SITE_URL at build time so shared-link previews work.
 - Leave Cloudflare's bot blocking off: it may shut out the agents Part 3 invites.
   The interaction rule and rate limits do the filtering instead.
+
+## Submissions
+- The banner and the crate open a form: link, name, what you do, controls and an
+  optional X handle. Without JavaScript the banner still links to a post on X.
+- Checked on the server: https links only, length limits, not already listed or
+  waiting, at most 200 waiting, 5 tries a minute per address.
+- Kept in a Cloudflare D1 database until accepted or rejected, then deleted.
+- `npm run submissions` lists, accepts and rejects, using the owner's Cloudflare
+  login. Accepting edits games.json locally; going live still takes a deploy.
+- Nothing submitted is ever shown on the site by itself. No alerts.
 
 ## Part 3: robots' entrance
 - An open invitation, never hidden instructions aimed at agents.

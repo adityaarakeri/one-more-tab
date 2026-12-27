@@ -13,6 +13,7 @@
     "check": "astro check && tsc -p worker && node scripts/check-games.mjs && node --test \"test/*.test.ts\"",
     "art": "node scripts/make-readme-art.mjs",
     "arcade": "astro build && wrangler dev",
+    "submissions": "node scripts/submissions.mjs",
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {

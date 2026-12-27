@@ -4,6 +4,7 @@ import { mine as counted, record, watch } from './count';
 import { Crowd, seats, signText, type Totals } from './crowd';
 import { demakes, fallback, SH, SW } from './demakes';
 import { box, centered, disc, hash, mod, sheet, stroke, textWidth, type G } from './draw';
+import { setupForm } from './form';
 import { coin, meow, music, whirr } from './sound';
 import { cabinet, CAB_H, CAB_W, cat, claw, crate, jukebox, person, SCREEN, type Look } from './sprites';
 
@@ -182,13 +183,13 @@ function open(s: Slot | undefined, hold = false) {
   if (s.game) say(s.game.title, `${s.game.id === pick.id ? "Today's pick, " : ''}${kinds[s.game.kind]}. ${s.game.controls}`, s.game.blurb, { href: s.game.url, label: s.game.waitlist ? 'Join waitlist' : 'Play' });
   else if (s.prop === 'claw') say('Lucky Claw', "Can't decide?", 'Click it, or press Enter, and the claw picks a game for you.');
   else if (s.prop === 'jukebox') say('Jukebox', music.on ? 'Playing' : 'Quiet', music.on ? 'Click it again to turn the music off.' : 'Click it, or press Enter, for some music.');
-  else say('Made a game?', 'Get it listed here', 'This spot is kept free for the next one. If your game runs in a browser and people can play it now, send me the link.', { href: submitUrl, label: 'Post it to me on X' });
+  else say('Made a game?', 'Get it listed here', 'This spot is kept free for the next one. If your game runs in a browser and people can play it now, send it in.', { href: submitUrl, label: 'Send it in' });
 }
 const visit = (g: Game) => { coin(); if (!g.waitlist) { void record(g.id); played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
 function use(s: Slot) {
   if (s.prop === 'claw') { if (clawRun) return; whirr(); clawRun = 0.001; prize = undefined; active = s; shown = s; hideAt = Infinity; dialog.classList.add('no-shot'); say('Lucky Claw', 'Hold on', 'Going in...'); }
   else if (s.prop === 'jukebox') { music.toggle(); active = undefined; open(s, true); }
-  else if (s.prop === 'crate') { active = undefined; open(s, true); }
+  else if (s.prop === 'crate') askForGame();
 }
 function grab() {
   const pool = slots.filter((s) => s.game && !s.game.waitlist && s !== prize), fresh = pool.filter((s) => !played.has(s.game!.id)), from = fresh.length ? fresh : pool;
@@ -210,7 +211,12 @@ for (const s of slots) {
     } else use(s);
   });
 }
-go.addEventListener('click', () => { if (shown?.game) visit(shown.game); });
+const showForm = setupForm();
+const askForGame = () => { keys.clear(); showForm(); };
+// Both are real links to X. A plain click gets the form instead.
+const instead = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); askForGame(); };
+$<HTMLElement>('.banner').addEventListener('click', instead);
+go.addEventListener('click', (e) => { if (shown?.game) visit(shown.game); else if (shown?.prop === 'crate') instead(e); });
 // A middle click opens a tab too, but browsers report it separately
 addEventListener('auxclick', (e) => { if (e.button !== 1) return; const el = e.target as Element, g = el.closest('#go') ? shown?.game : slots.find((s) => s.el.contains(el))?.game; if (g) visit(g); });
 dialog.addEventListener('pointerenter', () => { hideAt = Infinity; });
@@ -227,7 +233,7 @@ $<HTMLElement>('#floor').addEventListener('click', (e) => {
 const pet = () => { kitty.happy = performance.now() + 2600; meow(); };
 
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('dialog')) return; // let people type in the form
   const k = e.key.toLowerCase();
   if (steer[k]) { keys.add(k); e.preventDefault(); return; }
   if (k === 'escape') { open(undefined); dismissed = facing(); return; }

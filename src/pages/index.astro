@@ -45,7 +45,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
         {playable} browser games you can play right now. We keep adding new and better ones, so bookmark this page<span class="keys"> (<span id="mod">Ctrl</span>+D)</span>.{' '}
         <strong id="since" hidden></strong>
       </p>
-      <a class="banner" href={submitUrl} target="_blank" rel="noopener"><b>Made a game? Get it listed here.</b> <span>Post it to me on X</span></a>
+      <a class="banner" href={submitUrl} target="_blank" rel="noopener"><b>Made a game? Get it listed here.</b> <span>Send it in</span></a>
       <ul>
         {slots.map((id) => {
           const g = byId.get(id);
@@ -85,6 +85,21 @@ const title = `${site.name}: a pixel arcade of browser games`;
       <a id="go" target="_blank" rel="noopener">Play</a>
       <button id="close" type="button" aria-label="Close">x</button>
     </section>
+    <dialog id="submit" aria-labelledby="s-title">
+      <form novalidate>
+        <h2 id="s-title">Get your game listed</h2>
+        <p>It has to run in a browser and be playable now. I try each one and pick what gets in.</p>
+        <label>Link to the game <input name="url" type="url" maxlength="300" placeholder="https://" autocomplete="off" required /></label>
+        <label>Name <input name="title" maxlength="60" autocomplete="off" required /></label>
+        <label>What do you do in it? <input name="blurb" maxlength="200" autocomplete="off" required /></label>
+        <label>Controls <input name="controls" maxlength="60" placeholder="Keyboard, touch, gamepad" autocomplete="off" required /></label>
+        <label>Your X handle, optional <input name="handle" maxlength="16" placeholder="@" autocomplete="off" aria-describedby="s-privacy" /></label>
+        <p id="s-privacy">The handle is only for getting in touch. We keep what you type here until I've looked at the game.</p>
+        <p id="s-note" role="status"></p>
+        <div><button type="submit">Send it in</button> <a href={submitUrl} target="_blank" rel="noopener">Or post it to me on X</a></div>
+      </form>
+      <button id="s-close" type="button" aria-label="Close">x</button>
+    </dialog>
     <script>
       import '../arcade/room.ts';
       if (/Mac/.test(navigator.userAgent)) document.querySelector('#mod')!.textContent = '⌘';

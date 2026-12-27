@@ -40,6 +40,7 @@ Open http://localhost:4321. The page reloads as you edit.
 | `npm run check` | Type check, tests, plus a hunt for duplicate links and typos in the game list |
 | `npm run arcade` | Builds the site and runs it with the crowd counter, at http://localhost:8787 |
 | `npm run build` | Builds the site into `dist/` |
+| `npm run submissions` | Shows the games people sent in |
 | `npm run deploy` | Builds and publishes to Cloudflare |
 | `npm run preview` | Serves `dist/` so you can look at the build |
 | `npm run art` | Redraws the banner and the screen sheet in this README |
@@ -85,6 +86,18 @@ Run `npm run check`, commit, push. The cabinet builds itself from those colours,
 
 </details>
 
+### Games people send in
+
+The form in the arcade puts games in a pile that only you can see. Reading it uses your Cloudflare login.
+
+```bash
+npm run submissions                    # what's waiting
+npm run submissions -- accept 3 race   # adds #3 to games.json with starter colours
+npm run submissions -- reject 3        # deletes it for good
+```
+
+Accepting only edits `games.json` on your machine. Check the wording, link and cabinet colours, then deploy. There are no alerts, so look in now and then. Add `--local` to use the test pile from `npm run arcade`.
+
 ### Give it a proper screen
 
 A new game starts with a stand-in screen showing its name. The real ones are drawn by hand in code, 64 by 48 pixels each:
@@ -112,7 +125,7 @@ For driving games, `road()` in the same file does most of the work.
 - **Jukebox.** A small tune, generated in the browser. Silent until someone clicks it.
 - **TODAY arrow.** One pick a day, the same for everyone. It works like a page-a-day calendar: the date decides the game, so there's no server choosing. It changes at midnight UTC.
 - **NEW tags.** The browser remembers when you last came, like a bookmark in a book, and tags whatever arrived since. On a first visit there's nothing to compare with, so you see none.
-- **The banner and the crate.** Both ask game makers to get in touch. They open a post on X addressed to the owner, ready for a link.
+- **The banner and the crate.** Both open a short form where people can send in their game. Nothing shows up until the owner accepts it.
 - **The cat.** Click it.
 
 ### What it counts
@@ -122,6 +135,8 @@ The first time you move, tap, scroll or press a key, the site adds one to this h
 It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and it's used for a moment to limit spam.
 
 Your browser keeps its own note (`localStorage`) of what it already reported, so you aren't counted twice in a day. It also keeps your list of opened games, your last visit and the light switch. None of those notes are sent anywhere.
+
+If you send in a game, the site keeps what you typed and the date until the owner accepts or rejects it.
 
 The cabinets are ordinary links laid over the drawing. Tab, screen readers and search engines all work, and with JavaScript off the page turns into a plain list.
 
@@ -137,7 +152,9 @@ The cabinets are ordinary links laid over the drawing. Tab, screen readers and s
 | `src/arcade/room.ts` | Layout, walking, lighting, clicks |
 | `src/arcade/crowd.ts` | Who stands where, and how they walk |
 | `src/arcade/count.ts` | Reports visits and opens, fetches the totals |
-| `worker/` | The counter that runs on Cloudflare |
+| `src/arcade/form.ts` | The form for sending in a game |
+| `worker/` | The counter and the submissions pile, on Cloudflare |
+| `scripts/submissions.mjs` | Lists, accepts and rejects submitted games |
 | `wrangler.jsonc` | Cloudflare settings |
 | `src/arcade/sprites.ts` | Cabinets, people, cat, claw, jukebox |
 | `src/arcade/demakes.ts` | The looping screens |
@@ -155,6 +172,7 @@ It's an [Astro](https://astro.build) site with a small counter next to it, both 
 
 ```bash
 npx wrangler login
+npx wrangler d1 create one-more-tab   # once, then put the id it prints in wrangler.jsonc
 SITE_URL=https://your-address.example npm run deploy
 ```
 
@@ -162,10 +180,10 @@ SITE_URL=https://your-address.example npm run deploy
 
 Leave Cloudflare's bot blocking off if you want AI agents to be able to visit.
 
-Any static host works too. Without the counter there's just no crowd and no numbers.
+Any static host works too. Without Cloudflare there's no crowd and no numbers, and the form points people to X instead.
 
 ## Credits
 
 Every game belongs to the people who made it. This site only links to them, and the small screens are our own drawings, not footage.
 
-Made or found a game that belongs in here? Tell [@humbljedi](https://x.com/humbljedi) on X. It has to run in a browser and be playable now, and the owner picks what gets in. If a listed game is yours and you'd rather it wasn't here, send a message and it comes off.
+Made or found a game that belongs in here? Send it in from the banner in the arcade, or tell [@humbljedi](https://x.com/humbljedi) on X. It has to run in a browser and be playable now, and the owner picks what gets in. If a listed game is yours and you'd rather it wasn't here, send a message and it comes off.
