@@ -122,6 +122,7 @@ For driving games, `road()` in the same file does most of the work.
 ## What's in the room
 
 - **Cabinets.** Hover to read about a game, click to play it in a new tab. On a phone, the first tap shows the details and Play opens the game.
+- **The credits.** "See who made them" under the sign lists every game and its maker. Games without a confirmed maker ask them to get in touch.
 - **The info box.** Opens when you reach a machine. "Hide info" in the corner turns it off, and your browser remembers. With it off, a tap on a phone opens the game straight away.
 - **You.** Walk with WASD or the arrow keys, or click the floor. Enter plays the machine in front of you.
 - **The crowd.** One person for each visit in the last 24 hours, up to 40, standing at the games that got opened. New ones walk in while you watch. The sign by the door has the full number.

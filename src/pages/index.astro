@@ -45,7 +45,8 @@ const title = `${site.name}: a pixel arcade of browser games`;
       <p id="count" title="Visits to the arcade" hidden></p>
       <p class="hello">
         {playable} browser games you can play right now. We keep adding new and better ones, so bookmark this page<span class="keys"> (<span id="mod">Ctrl</span>+D)</span>.{' '}
-        <strong id="since" hidden></strong>
+        <strong id="since" hidden></strong>{' '}
+        <button id="who" type="button">See who made them</button>
       </p>
       <a class="banner" href={submitUrl} target="_blank" rel="noopener"><b>Made a game? Get it listed here.</b> <span>Send it in</span></a>
       <ul>
@@ -92,6 +93,24 @@ const title = `${site.name}: a pixel arcade of browser games`;
       <button id="mute" type="button">Stop showing these</button>
       <button id="close" type="button" aria-label="Close">x</button>
     </section>
+    <dialog id="credits" aria-labelledby="c-title">
+      <div>
+        <h2 id="c-title">Who made these</h2>
+        <p>Every game here belongs to someone else. If one is yours and it has no name on it, tell me and I'll add you.</p>
+        <dl>
+          {[...games.filter((g) => g.maker), ...games.filter((g) => !g.maker)].map((g) => (
+            <div>
+              <dt>{g.title}</dt>
+              <dd>{g.maker
+                ? <a href={g.maker.url} target="_blank" rel="noopener">{g.maker.name}</a>
+                : <a class="claim" href={claimUrl(g.title)} target="_blank" rel="noopener" aria-label={`Made ${g.title}? Tell me on X`}>Made this? Tell me</a>}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <button id="c-close" type="button" aria-label="Close">x</button>
+    </dialog>
+
     <dialog id="submit" aria-labelledby="s-title">
       <form novalidate>
         <h2 id="s-title">Get your game listed</h2>

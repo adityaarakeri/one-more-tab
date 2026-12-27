@@ -241,6 +241,11 @@ dialog.addEventListener('pointerleave', () => { hideAt = performance.now() + 700
 $('#close').addEventListener('click', () => { open(undefined); dismissed = facing(); });
 let dismissed: Slot | undefined;
 
+const makers = $<HTMLDialogElement>('#credits');
+$('#who').addEventListener('click', () => { keys.clear(); makers.showModal(); });
+$('#c-close').addEventListener('click', () => makers.close());
+makers.addEventListener('click', (e) => { if (e.target === makers) makers.close(); });
+
 const info = $<HTMLButtonElement>('#info');
 const infoLabel = () => { const l = quiet ? 'Show info' : 'Hide info'; info.querySelector('span')!.textContent = l; info.setAttribute('aria-label', l); info.title = `${l} when you walk up to a machine`; info.classList.toggle('off', quiet); };
 const setQuiet = (v: boolean) => { quiet = v; write('info', v ? 'off' : 'on'); infoLabel(); open(undefined); };
@@ -257,7 +262,7 @@ $<HTMLElement>('#floor').addEventListener('click', (e) => {
 const pet = () => { kitty.happy = performance.now() + 2600; meow(); };
 
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('dialog')) return; // let people type in the form
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return; // a form or list is open on top
   const k = e.key.toLowerCase();
   if (steer[k]) { keys.add(k); e.preventDefault(); return; }
   if (k === 'escape') { open(undefined); dismissed = facing(); return; }

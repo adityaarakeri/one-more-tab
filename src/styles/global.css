@@ -27,6 +27,8 @@ html:not(.js) main li { margin: 0 0 1rem; }
 
 /* A note pinned to the wall, under the sign */
 .js .hello { position: absolute; z-index: 1; left: calc(50% - 22 * var(--px)); transform: translateX(-50%); top: calc(76 * var(--px)); width: max-content; max-width: min(33rem, calc(100vw - 1rem)); margin: 0; padding: .45rem .8rem; background: var(--cream); color: var(--ink); text-align: center; box-shadow: 0 var(--px) 0 #d9c18a, var(--px) calc(var(--px) * 3) 0 #0006; }
+#who { padding: .1rem 0; background: none; border: 0; color: #a3130f; text-decoration: underline; text-underline-offset: 3px; }
+#who:hover { color: var(--ink); }
 .hello strong { color: var(--red); font-weight: 400; }
 /* Sign by the door: how many came in */
 #count { position: absolute; z-index: 1; left: 0; top: 0; margin: 0; max-width: calc(100vw - 222px); min-height: 44px; display: flex; align-items: center; padding: .2rem .9rem; background: var(--ink); color: var(--coin); box-shadow: inset 0 0 0 var(--px) #3a3540; font-size: 1.25rem; line-height: 1; }
@@ -79,17 +81,17 @@ h2 { margin: 0; font: 400 2.1rem/1 var(--txt); }
 #close:hover, #mute:hover { color: var(--coin); }
 #mute { position: absolute; right: 44px; top: 0; height: 32px; margin-top: -20px; padding: 0 .7rem; background: var(--ink); color: #fff8ea; border: var(--px) solid #fff8ea; font-size: 1.05rem; line-height: 1; }
 
-/* The form for sending in a game, on the same paper as the note */
-#submit { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 0; background: var(--cream); color: var(--ink); color-scheme: light; box-shadow: 0 var(--px) 0 #d9c18a, var(--px) calc(var(--px) * 4) 0 #0008; }
-#submit::backdrop { background: #0b0a14b8; }
+/* The form for sending in a game and the credits, on the same paper as the note */
+:is(#submit, #credits) { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 0; background: var(--cream); color: var(--ink); color-scheme: light; box-shadow: 0 var(--px) 0 #d9c18a, var(--px) calc(var(--px) * 4) 0 #0008; }
+dialog::backdrop { background: #0b0a14b8; }
 #submit form { display: grid; gap: .7rem; padding: 1.2rem 1.4rem 1.4rem; }
-#submit h2 { padding-right: 2.5rem; }
-#submit p { margin: 0; }
+:is(#submit, #credits) h2 { padding-right: 2.5rem; }
+:is(#submit, #credits) p { margin: 0; }
 #submit label { display: grid; gap: .2rem; }
 #submit input { width: 100%; min-height: 44px; padding: .3rem .6rem; font: inherit; color: var(--ink); background: #fffaf0; border: var(--px) solid var(--ink); border-radius: 0; }
 #submit input::placeholder { color: #6f6459; opacity: 1; }
 #submit [aria-invalid] { border-color: var(--red); }
-#submit :focus-visible { outline-color: #1257c9; }
+:is(#submit, #credits) :focus-visible { outline-color: #1257c9; }
 #s-privacy { font-size: 1.1rem; color: #5a4f45; }
 #s-note { color: #1b6b3a; }
 #s-note.bad { color: #a3130f; }
@@ -98,8 +100,15 @@ h2 { margin: 0; font: 400 2.1rem/1 var(--txt); }
 #submit [type=submit] { min-height: 52px; padding: 0 1.4rem; border: 0; background: var(--red); color: #fff; font-size: 1.6rem; box-shadow: inset 0 calc(var(--px) * -2) 0 #8f1713, inset 0 var(--px) 0 #ff7a6b; }
 #submit [type=submit]:hover { background: #f0443c; }
 #submit [type=submit]:disabled { opacity: .6; cursor: default; }
-#s-close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; background: var(--ink); color: var(--cream); border: 0; font-size: 1.4rem; line-height: 1; }
-#s-close:hover { color: var(--coin); }
+#s-close, #c-close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; background: var(--ink); color: var(--cream); border: 0; font-size: 1.4rem; line-height: 1; }
+#s-close:hover, #c-close:hover { color: var(--coin); }
+#credits > div { padding: 1.2rem 1.4rem 1rem; }
+#credits dl { margin: .8rem 0 0; }
+#credits dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; min-height: 40px; border-top: 2px solid #e3cf9f; }
+#credits dd { margin: 0; }
+#credits a { display: inline-block; padding: .45rem 0; color: #a3130f; text-underline-offset: 3px; }
+#credits a.claim { color: #5a4f45; }
+#credits a:hover { color: var(--ink); }
 
 @media (max-width: 839px) {
   .js .hello { left: 50%; top: calc(100 * var(--px)); }
