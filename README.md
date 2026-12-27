@@ -184,7 +184,7 @@ npx wrangler d1 create one-more-tab   # once, then put the id it prints in wrang
 SITE_URL=https://your-address.example npm run deploy
 ```
 
-`SITE_URL` is the address people will visit. Shared links need it to show the preview picture. The first deploy prints your `workers.dev` address if you don't have a domain, so deploy again with that.
+`SITE_URL` is the address people will visit. Shared links need it to show the preview picture. Without it, the build uses this arcade's own address from `astro.config.mjs`, so set yours if you run a copy. The first deploy prints your `workers.dev` address if you don't have a domain, so deploy again with that.
 
 Leave Cloudflare's bot blocking off if you want AI agents to be able to visit.
 
