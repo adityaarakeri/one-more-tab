@@ -1,5 +1,5 @@
 // The room itself: layout, movement, lighting, and wiring the canvas to the real links on the page.
-import { games, kinds, site, type Game } from '../data/site';
+import { games, kinds, submitUrl, type Game } from '../data/site';
 import { demakes, fallback, SH, SW } from './demakes';
 import { box, centered, disc, hash, mod, sheet, stroke, textWidth, type G } from './draw';
 import { coin, meow, music, whirr } from './sound';
@@ -13,7 +13,8 @@ const list = (k: string): string[] => { try { const v: unknown = JSON.parse(read
 /* ---------- what stands where ---------- */
 
 let WALL = 118;
-const PITCH = 178, FOOT = 134;
+let FOOT = 170; // wall to the front of the first row, measured in layout() so the banner fits
+const PITCH = 178;
 type Slot = { el: HTMLElement; x: number; y: number; game?: Game; prop?: string; art?: HTMLCanvasElement; screen?: HTMLCanvasElement; sg?: G; lamp?: HTMLCanvasElement };
 
 const slots: Slot[] = [...document.querySelectorAll<HTMLElement>('#floor [data-slot]')].map((el) => {
@@ -80,6 +81,13 @@ function layout() {
   const strip = W > 420 ? 44 : 0; // room for the side sign
   cols = Math.max(2, Math.min(7, Math.floor((W - strip - 8) / 90)));
   const pitch = Math.min(112, Math.floor((W - strip) / cols)), left = Math.floor((W - strip - pitch * cols) / 2);
+  document.documentElement.style.setProperty('--s', String(S));
+  document.documentElement.style.setProperty('--wall', `${WALL * S}px`);
+  // The banner hangs below the wall, or below the note when that runs long. The machines start under it.
+  const note = $<HTMLElement>('.hello'), banner = $<HTMLElement>('.banner');
+  const hang = Math.max(WALL + 5, Math.ceil((note.offsetTop + note.offsetHeight) / S) + 6);
+  banner.style.top = `${hang * S}px`;
+  FOOT = hang + Math.ceil(banner.offsetHeight / S) - WALL + 150; // 150 clears a cabinet and its TODAY arrow
   slots.forEach((s, i) => {
     s.x = left + Math.floor(pitch * ((i % cols) + 0.5));
     s.y = WALL + FOOT + Math.floor(i / cols) * PITCH;
@@ -87,8 +95,6 @@ function layout() {
   });
   worldH = Math.max(H, WALL + FOOT + (Math.ceil(slots.length / cols) - 1) * PITCH + 120);
   $<HTMLElement>('#floor').style.height = `${worldH * S}px`;
-  document.documentElement.style.setProperty('--s', String(S));
-  document.documentElement.style.setProperty('--wall', `${WALL * S}px`);
   canvas.width = W; canvas.height = H;
   Object.assign(canvas.style, { width: `${W * S}px`, height: `${H * S}px` });
   view = sheet(W, H); light = sheet(W, H);
@@ -160,7 +166,7 @@ function open(s: Slot | undefined, hold = false) {
   if (s.game) say(s.game.title, `${s.game.id === pick.id ? "Today's pick, " : ''}${kinds[s.game.kind]}. ${s.game.controls}`, s.game.blurb, { href: s.game.url, label: s.game.waitlist ? 'Join waitlist' : 'Play' });
   else if (s.prop === 'claw') say('Lucky Claw', "Can't decide?", 'Click it, or press Enter, and the claw picks a game for you.');
   else if (s.prop === 'jukebox') say('Jukebox', music.on ? 'Playing' : 'Quiet', music.on ? 'Click it again to turn the music off.' : 'Click it, or press Enter, for some music.');
-  else say('This spot is taken', 'More machines on the way', 'We keep adding new games and swapping in better ones. Bookmark this page and come back. Know a good one?', { href: `https://x.com/${site.xHandle}`, label: 'Tell me on X' });
+  else say('Made a game?', 'Get it listed here', 'This spot is kept free for the next one. If your game runs in a browser and people can play it now, send me the link.', { href: submitUrl, label: 'Post it to me on X' });
 }
 const visit = (g: Game) => { coin(); if (!g.waitlist) { played.add(g.id); write('played', JSON.stringify([...played])); tally(); } };
 function use(s: Slot) {
@@ -329,5 +335,7 @@ addEventListener('resize', () => {
   const w = document.documentElement.clientWidth, h = window.innerHeight; if (w === width && Math.abs(h - height) < 1) return;
   const turned = w !== width; width = w; height = h; if (turned) { me.x = 0; me.y = 0; me.path = null; } layout(); dirty = true;
 });
+// The pixel font changes how tall the note and banner are, so measure again once it is in.
+document.fonts.ready.then(() => { if (!me.moved) me.y = 0; layout(); dirty = true; });
 document.documentElement.classList.add('ready');
 requestAnimationFrame(frame);

@@ -1,7 +1,7 @@
 ---
 import '@fontsource/jersey-15/400.css';
 import '../styles/global.css';
-import { games, kinds, site } from '../data/site';
+import { games, kinds, site, submitUrl } from '../data/site';
 
 const playable = games.filter((g) => !g.waitlist).length;
 // The claw, the jukebox and the empty spot stand between the games.
@@ -10,7 +10,7 @@ slots.splice(4, 0, 'claw');
 slots.splice(12, 0, 'jukebox');
 slots.push('crate');
 const byId = new Map(games.map((g) => [g.id, g]));
-const props: Record<string, string> = { claw: 'Lucky Claw: pick a random game', jukebox: 'Jukebox: turn the music on or off', crate: 'Next game goes here: more machines on the way' };
+const props: Record<string, string> = { claw: 'Lucky Claw: pick a random game', jukebox: 'Jukebox: turn the music on or off', crate: 'Next game goes here: made a game? Get it listed' };
 const latest = games.map((g) => g.added).sort().at(-1)!;
 const updated = new Date(`${latest}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const follow = `https://x.com/intent/follow?screen_name=${site.xHandle}`;
@@ -44,6 +44,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
         {playable} browser games you can play right now. We keep adding new and better ones, so bookmark this page<span class="keys"> (<span id="mod">Ctrl</span>+D)</span>.{' '}
         <strong id="since" hidden></strong>
       </p>
+      <a class="banner" href={submitUrl} target="_blank" rel="noopener"><b>Made a game? Get it listed here.</b> <span>Post it to me on X</span></a>
       <ul>
         {slots.map((id) => {
           const g = byId.get(id);

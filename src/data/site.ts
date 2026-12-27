@@ -33,3 +33,6 @@ export const site = {
   description: 'A pixel arcade full of games you can play in your browser. Walk up to a machine and press play. New machines get wheeled in as we find better games.',
   xHandle: 'humbljedi',
 };
+
+/** Opens a post on X that is already addressed and started, so makers only add their link. */
+export const submitUrl = `https://x.com/intent/post?text=${encodeURIComponent(`@${site.xHandle} I made a browser game: `)}`;

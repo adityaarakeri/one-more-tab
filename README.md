@@ -109,7 +109,7 @@ For driving games, `road()` in the same file does most of the work.
 - **Jukebox.** A small tune, generated in the browser. Silent until someone clicks it.
 - **TODAY arrow.** One pick a day, the same for everyone. It works like a page-a-day calendar: the date decides the game, so there's no server choosing. It changes at midnight UTC.
 - **NEW tags.** The browser remembers when you last came, like a bookmark in a book, and tags whatever arrived since. On a first visit there's nothing to compare with, so you see none.
-- **The crate.** The spot kept free for the next game.
+- **The banner and the crate.** Both ask game makers to get in touch. They open a post on X addressed to the owner, ready for a link.
 - **The cat.** Click it.
 
 Games you've opened, your last visit and the light switch are saved in your own browser (`localStorage`) and never leave it.
@@ -149,4 +149,4 @@ Every push to `main` goes live after that. If you add your own domain, set `SITE
 
 Every game belongs to the people who made it. This site only links to them, and the small screens are our own drawings, not footage.
 
-Found a game that belongs in here? Tell [@humbljedi](https://x.com/humbljedi) on X.
+Made or found a game that belongs in here? Tell [@humbljedi](https://x.com/humbljedi) on X. It has to run in a browser and be playable now, and the owner picks what gets in. If a listed game is yours and you'd rather it wasn't here, send a message and it comes off.
