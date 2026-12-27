@@ -45,7 +45,8 @@ const [carpet, cg] = sheet(192, 192);
 box(cg, '#232a4a', 0, 0, 192, 192);
 {
   // That carpet. You know the one.
-  const inks = ['#ff5a8a', '#2fd6c4', '#ffc02e', '#8f7bff', '#ff7a2e'];
+  // Worn down on purpose, so the screens are the brightest thing in the room.
+  const inks = ['#723b61', '#276876', '#726040', '#4a478b', '#724740'];
   const put = (c: string, x: number, y: number) => box(cg, c, mod(Math.round(x), 192), mod(Math.round(y), 192), 1, 1);
   for (let i = 0; i < 900; i++) put(hash(i) > 0.5 ? '#38426e' : '#1a2039', hash(i + 5) * 192, hash(i + 3000) * 192);
   for (let i = 0; i < 49; i++) {
