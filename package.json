@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource/jersey-15": "^6.0.0",
-    "astro": "^7.5.3"
+    "astro": "^5.15.9"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
