@@ -59,6 +59,10 @@ visitor made it, or whether they went on to play.
 - Leave Cloudflare's bot blocking off: it may shut out the agents Part 3 invites.
   The interaction rule and rate limits do the filtering instead.
 
+## Limits
+Tries per address are held in the counter's memory for a minute, never stored.
+Cloudflare's built-in limiter was replaced: live, it let 24 of 25 rapid tries in.
+
 ## Submissions
 - The banner and the crate open a form: link, name, what you do, controls and an
   optional X handle. Without JavaScript the banner still links to a post on X.

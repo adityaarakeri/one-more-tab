@@ -136,7 +136,7 @@ For driving games, `road()` in the same file does most of the work.
 
 The first time you move, tap, scroll or press a key, the site adds one to this hour's visits. When you open a game, it adds one to that game. When someone wins at the robots' entrance, it adds one to the robots. That's all it stores: the hour, what happened and how many times. Counts are deleted after about a day, though Cloudflare may keep a recoverable copy for up to about 30 days.
 
-It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and it's used for a moment to limit spam.
+It stores no names, IDs, locations or IP addresses. Cloudflare sees your IP address to deliver the page, like any host, and the counter holds it in memory for about a minute to limit spam. It's never saved.
 
 Your browser keeps its own note (`localStorage`) of what it already reported, so you aren't counted twice in a day. It also keeps your list of opened games, your last visit, the light switch and whether the info box is on. None of those notes are sent anywhere.
 
