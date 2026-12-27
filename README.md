@@ -1,14 +1,33 @@
-# One More Tab
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
+    <img alt="One More Tab: five pixel arcade cabinets in a row, and a taped-off spot with a crate that says next game goes here" src="./assets/hero-light.svg" width="760" />
+  </picture>
 
-A pixel-art arcade you can walk around in. Every cabinet is a real browser game: click one and it opens in a new tab.
+  <p><strong>A pixel arcade you walk around in. Every cabinet opens a real browser game.</strong></p>
 
-It's a static site built with [Astro](https://astro.build). The room is drawn on a canvas with plain TypeScript, no game engine and no image files. There's no database, no login and no tracking.
+  <p>
+    <a href="#run-it">Run it</a> &middot;
+    <a href="#add-a-game">Add a game</a> &middot;
+    <a href="#whats-in-the-room">What's in the room</a> &middot;
+    <a href="#put-it-online">Put it online</a>
+  </p>
 
-## Run it on your machine
+  <p><img alt="Walking up to the Overdeep cabinet, reading about the game, then looking at Low Sun next to it" src="./assets/arcade.gif" width="820" /></p>
+</div>
 
-You need Node 22 or newer.
+People keep making small, strange, good games that live at a random link. You play one, close the tab, and never find it again. This is a room to keep them in: 18 so far, each with its own cabinet and a tiny looping version of the game on the screen.
 
-```sh
+The room is drawn on a canvas in plain TypeScript, about 47 KB of it. There's no game engine, no sprite files, no database and no tracking.
+
+## Run it
+
+You need Node 22.23.4 or newer.
+
+```bash
+git clone https://github.com/adityaarakeri/one-more-tab.git
+cd one-more-tab
 npm install
 npm run dev
 ```
@@ -18,83 +37,116 @@ Open http://localhost:4321. The page reloads as you edit.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Local server with live reload |
-| `npm run check` | Type check, plus a check of the game list for duplicates, bad links and typos |
-| `npm run build` | Builds the real site into `dist/` |
+| `npm run check` | Type check, plus a hunt for duplicate links and typos in the game list |
+| `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves `dist/` so you can look at the build |
+| `npm run art` | Redraws the banner and the screen sheet in this README |
 
 ## Add a game
 
-1. Add an entry to `src/data/games.json`:
+Add an entry to `src/data/games.json`:
 
-   ```json
-   {
-     "id": "my-game",
-     "title": "My Game",
-     "url": "https://example.com/",
-     "kind": "race",
-     "blurb": "One or two sentences on what you actually do in it.",
-     "controls": "Keyboard",
-     "added": "2026-12-27",
-     "cabinet": { "marquee": "MY GAME", "body": "#1257c9", "trim": "#ff7a1a", "glow": "#4d9dff", "rig": "wheel" }
-   }
-   ```
+```json
+{
+  "id": "my-game",
+  "title": "My Game",
+  "url": "https://example.com/",
+  "kind": "race",
+  "blurb": "One or two sentences on what you actually do in it.",
+  "controls": "Keyboard",
+  "added": "2026-12-27",
+  "cabinet": {
+    "marquee": "MY GAME",
+    "body": "#1257c9",
+    "trim": "#ff7a1a",
+    "glow": "#4d9dff",
+    "rig": "wheel"
+  }
+}
+```
 
-2. Run `npm run check`, then commit and push.
+Run `npm run check`, commit, push. The cabinet builds itself from those colours, and the room gets longer when a row fills up. The order in the file is the order on the floor, so put your favourites first.
 
-That's enough. The cabinet builds itself from those colours and gets a stand-in screen with the game's name on it. The room grows by itself when a row fills up.
+<details>
+<summary><strong>What each field does</strong></summary>
 
-What the less obvious fields mean:
+| Field | Values |
+| --- | --- |
+| `kind` | `race`, `explore`, `shoot`, `ride` or `odd` |
+| `added` | The day it joined. This drives the NEW tags, so get it right |
+| `marquee` | The lit sign on top, 15 characters at most |
+| `body` | Cabinet colour |
+| `trim` | Accent colour |
+| `glow` | Colour of the light it throws on the carpet |
+| `rig` | What's bolted to the front: `wheel` (comes with a seat), `gun`, `board`, `bike` or `stick` |
+| `waitlist` | Optional. Set it to `true` for a game that isn't open yet. It stays out of the count, the claw machine and today's pick |
 
-- `kind`: `race`, `explore`, `shoot`, `ride` or `odd`.
-- `marquee`: the lit sign on top, 15 characters at most.
-- `body`, `trim`, `glow`: cabinet colour, accent colour, and the colour of the light it throws on the carpet.
-- `rig`: what's bolted to the front. `wheel` (with a seat), `gun`, `board`, `bike` or `stick`.
-- `"waitlist": true`: for games that aren't open yet. They're left out of the count, the claw machine and today's pick.
-
-The order in the file is the order in the room, so put your favourites first.
+</details>
 
 ### Give it a proper screen
 
-The little looping screens live in `src/arcade/demakes.ts`. Each one is a function that gets a 64 x 48 canvas and the time in seconds, and draws one frame. Think of a flipbook: you only describe what the page looks like at time `t`, and the arcade flips the pages. Add a function named after your game's id and it shows up on the cabinet. `road()` in the same file does most of the work for driving games.
+A new game starts with a stand-in screen showing its name. The real ones are drawn by hand in code, 64 by 48 pixels each:
+
+<p><img alt="All 18 cabinet screens: night drives, a flipping car, a skateboarder at sunset, a pink fluffy creature over Manhattan, a dark corridor and more" src="./assets/screens.png" width="808" /></p>
+
+They live in `src/arcade/demakes.ts`. Think of a flipbook: you only describe what the page looks like at time `t`, and the arcade flips the pages. Add a function named after your game's id and it shows up on the cabinet.
+
+```ts
+'my-game'(g, t) {
+  box(g, '#0f3fa8', 0, 0, SW, SH);                   // sky
+  box(g, '#1aa35a', 0, 38, SW, 10);                  // grass
+  disc(g, '#ffd23f', 32 + Math.sin(t) * 20, 30, 5);  // a ball rolling about
+},
+```
+
+For driving games, `road()` in the same file does most of the work.
 
 ## What's in the room
 
-- **Cabinets.** Hover to read about a game, click to play. On a phone, the first tap shows the details and Play opens the game.
-- **You.** Walk with WASD or the arrow keys, or click the floor. Enter plays the machine you're standing at.
-- **Lucky Claw.** Picks a game for you, favouring ones you haven't opened yet.
-- **Jukebox.** Plays a small tune made on the spot in the browser. Silent until someone clicks it.
-- **TODAY arrow.** One pick a day, same for everyone, changing at midnight UTC. It works like a page-a-day calendar: the day number decides the game, so no server is needed.
-- **NEW tags.** The browser remembers when you last came, like a bookmark in a book. Anything with a later `added` date gets a tag. First-time visitors see none, so set that date correctly.
+- **Cabinets.** Hover to read about a game, click to play it in a new tab. On a phone, the first tap shows the details and Play opens the game.
+- **You.** Walk with WASD or the arrow keys, or click the floor. Enter plays the machine in front of you.
+- **Lucky Claw.** Picks a game for you, and goes for ones you haven't opened yet.
+- **Jukebox.** A small tune, generated in the browser. Silent until someone clicks it.
+- **TODAY arrow.** One pick a day, the same for everyone. It works like a page-a-day calendar: the date decides the game, so there's no server choosing. It changes at midnight UTC.
+- **NEW tags.** The browser remembers when you last came, like a bookmark in a book, and tags whatever arrived since. On a first visit there's nothing to compare with, so you see none.
 - **The crate.** The spot kept free for the next game.
 - **The cat.** Click it.
 
-Played games, the last visit and the light switch are saved in the visitor's own browser (`localStorage`). They never leave it.
+Games you've opened, your last visit and the light switch are saved in your own browser (`localStorage`) and never leave it.
 
-The cabinets are real links sitting on top of the drawing, so Tab, screen readers and search engines all work, and without JavaScript the page is a readable list.
+The cabinets are ordinary links laid over the drawing. Tab, screen readers and search engines all work, and with JavaScript off the page turns into a plain list.
 
-## Where things are
+<details>
+<summary><strong>Where things are</strong></summary>
 
-```
-src/data/games.json       the list
-src/data/site.ts          site name, X handle, category names
-src/pages/index.astro     the page, and where the claw and jukebox stand
-src/styles/global.css     signs, notes and the dialog box
-src/arcade/room.ts        layout, walking, lighting, clicks
-src/arcade/sprites.ts     cabinets, people, cat, claw, jukebox
-src/arcade/demakes.ts     the looping screens
-src/arcade/draw.ts        pixel drawing helpers and the sign lettering
-src/arcade/sound.ts       coin, claw, meow, jukebox tune
-scripts/check-games.mjs   the list checker
-public/og.png             preview image for shared links
-```
+| File | What's in it |
+| --- | --- |
+| `src/data/games.json` | The list |
+| `src/data/site.ts` | Site name, X handle, category names |
+| `src/pages/index.astro` | The page, and where the claw and jukebox stand |
+| `src/styles/global.css` | Signs, notes and the dialog box |
+| `src/arcade/room.ts` | Layout, walking, lighting, clicks |
+| `src/arcade/sprites.ts` | Cabinets, people, cat, claw, jukebox |
+| `src/arcade/demakes.ts` | The looping screens |
+| `src/arcade/draw.ts` | Pixel drawing helpers and the sign lettering |
+| `src/arcade/sound.ts` | Coin, claw, meow, jukebox tune |
+| `scripts/check-games.mjs` | The list checker |
+| `scripts/make-readme-art.mjs` | Draws the banner and screen sheet from the site's own sprites |
+| `public/og.png` | Preview image for shared links |
 
-## Put it on Vercel
+</details>
 
-1. Go to https://vercel.com/new and import this repo.
-2. Vercel spots Astro by itself, so leave the settings alone and press Deploy.
+## Put it online
 
-After that, every push to `main` goes live. If you add your own domain, set `SITE_URL` (for example `https://example.com`) in the Vercel project settings and redeploy, so shared links show the right address.
+It's a static [Astro](https://astro.build) site, so any static host will do. On Vercel:
+
+1. [Import the repo](https://vercel.com/new).
+2. Leave the settings alone, since Vercel spots Astro by itself, and press Deploy.
+
+Every push to `main` goes live after that. If you add your own domain, set `SITE_URL` (for example `https://example.com`) in the Vercel project settings and redeploy, so shared links show the right address.
 
 ## Credits
 
 Every game belongs to the people who made it. This site only links to them, and the small screens are our own drawings, not footage.
+
+Found a game that belongs in here? Tell [@humbljedi](https://x.com/humbljedi) on X.

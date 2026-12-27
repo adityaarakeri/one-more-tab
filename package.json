@@ -4,13 +4,14 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check && node scripts/check-games.mjs"
+    "check": "astro check && node scripts/check-games.mjs",
+    "art": "node scripts/make-readme-art.mjs"
   },
   "dependencies": {
     "@fontsource/jersey-15": "^6.0.0",
