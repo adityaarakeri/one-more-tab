@@ -1,5 +1,5 @@
 // The room itself: layout, movement, lighting, and wiring the canvas to the real links on the page.
-import { games, kinds, submitUrl, type Game } from '../data/site';
+import { claimUrl, games, kinds, submitUrl, type Game } from '../data/site';
 import { mine as counted, record, watch } from './count';
 import { Crowd, seats, signText, type Totals } from './crowd';
 import { demakes, fallback, SH, SW } from './demakes';
@@ -173,7 +173,14 @@ const tally = () => { $('#tally').textContent = `${played.size}/${playable.lengt
 function say(title: string, tag: string, body: string, link?: { href: string; label: string }) {
   $('#d-title').textContent = title; $('#d-tag').textContent = tag; $('#d-body').textContent = body;
   go.hidden = !link; if (link) { go.href = link.href; go.textContent = link.label; }
-  dialog.hidden = false; busy();
+  dialog.hidden = false; busy(); credit();
+}
+/** Who made the game in the dialog, or a way for them to say so. */
+function credit() {
+  const g = shown?.game, p = $<HTMLElement>('#d-maker'), a = p.querySelector('a')!;
+  p.hidden = !g; if (!g) return;
+  p.querySelector('span')!.textContent = g.maker ? 'Made by' : 'Made this?';
+  a.textContent = g.maker?.name ?? 'Tell me'; a.href = g.maker?.url ?? claimUrl(g.title);
 }
 /** How many opened the game in the dialog. Also runs when new totals come in. */
 function busy() {

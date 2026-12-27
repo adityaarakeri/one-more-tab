@@ -82,6 +82,7 @@ Run `npm run check`, commit, push. The cabinet builds itself from those colours,
 | `trim` | Accent colour |
 | `glow` | Colour of the light it throws on the carpet |
 | `rig` | What's bolted to the front: `wheel` (comes with a seat), `gun`, `board`, `bike` or `stick` |
+| `maker` | Optional. Who made it, like `{"name": "@handle", "url": "https://x.com/handle"}`. Only add this when the game or its maker confirms it. Without it, the info box asks the maker to get in touch |
 | `waitlist` | Optional. Set it to `true` for a game that isn't open yet. It stays out of the count, the claw machine and today's pick |
 
 </details>

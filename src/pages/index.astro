@@ -1,7 +1,7 @@
 ---
 import '@fontsource/jersey-15/400.css';
 import '../styles/global.css';
-import { games, kinds, site, submitUrl } from '../data/site';
+import { games, kinds, site, submitUrl, claimUrl } from '../data/site';
 
 const playable = games.filter((g) => !g.waitlist).length;
 // The claw, the jukebox and the empty spot stand between the games.
@@ -55,7 +55,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
             <li>
               {g ? (
                 <a data-slot={id} href={g.url} target="_blank" rel="noopener">
-                  <b>{g.title}</b> <span>{kinds[g.kind]}. {g.blurb} {g.waitlist ? 'Waitlist only.' : ''} Opens in a new tab.</span>
+                  <b>{g.title}</b> <span>{kinds[g.kind]}. {g.blurb} {g.maker ? `Made by ${g.maker.name}. ` : ''}{g.waitlist ? 'Waitlist only.' : ''} Opens in a new tab.</span>
                 </a>
               ) : id === 'robots' ? (
                 <a data-slot={id} href="/robots/" target="_blank" rel="noopener"><b>Robots welcome</b> <span>Last Token, a small game for AI agents. Opens in a new tab.</span></a>
@@ -64,7 +64,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
           );
         })}
       </ul>
-      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. The little screens are our own pixel drawings, not footage. We count visits and game opens, not people.</p>
+      <p class="small">Updated {updated}. Every game belongs to whoever made it, we just point at them. Is one of them yours? <a href={claimUrl('one of the games')} target="_blank" rel="noopener">Tell me</a> and I'll credit you, or take it down. The little screens are our own pixel drawings, not footage. We count visits and game opens, not people.</p>
     </main>
 
     <a class="neon" href={follow} target="_blank" rel="noopener" aria-label={`Follow @${site.xHandle} on X`}>
@@ -86,6 +86,7 @@ const title = `${site.name}: a pixel arcade of browser games`;
         <p id="d-tag"></p>
         <p id="d-busy" hidden></p>
         <p id="d-body"></p>
+        <p id="d-maker" hidden><span></span> <a target="_blank" rel="noopener"></a></p>
       </div>
       <a id="go" target="_blank" rel="noopener">Play</a>
       <button id="mute" type="button">Stop showing these</button>

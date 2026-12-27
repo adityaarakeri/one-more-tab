@@ -13,7 +13,7 @@ export function GET({ site: base }: { site?: URL }) {
 
 ## Games
 
-${games.map((g) => `- [${g.title}](${g.url}): ${kinds[g.kind]}. ${g.blurb} Controls: ${g.controls}.`).join('\n')}
+${games.map((g) => `- [${g.title}](${g.url}): ${kinds[g.kind]}. ${g.blurb} Controls: ${g.controls}.${g.maker ? ` Made by ${g.maker.name} (${g.maker.url}).` : ''}`).join('\n')}
 `;
   return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

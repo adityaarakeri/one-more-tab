@@ -21,6 +21,7 @@ for (const g of games) {
   if (urls.has(url)) say('this link is already on the list');
   if (!kinds.includes(g.kind)) say(`kind should be one of ${kinds.join(', ')}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(g.added ?? '')) say('added should look like 2026-12-26');
+  if (g.maker && (!g.maker.name || g.maker.name.length > 40 || !URL.canParse(g.maker.url) || new URL(g.maker.url).protocol !== 'https:')) say('maker needs a name of 40 characters at most and an https:// url');
   const c = g.cabinet ?? {};
   for (const key of ['body', 'trim', 'glow']) if (!/^#[0-9a-f]{6}$/i.test(c[key] ?? '')) say(`cabinet.${key} should be a colour like #1257c9`);
   if (!rigs.includes(c.rig)) say(`cabinet.rig should be one of ${rigs.join(', ')}`);
